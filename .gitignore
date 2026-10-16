@@ -1,0 +1,18 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Gizli anahtarlar: ASLA GitHub'a gitmemeli
+.env
+*.env
+
+# Test görselleri ve çıktılar (boyut + telif nedeniyle repoya girmez)
+backend/evals/images/*
+!backend/evals/images/.gitkeep
+backend/evals/outputs/*
+!backend/evals/outputs/.gitkeep
+
+# Windows / editör
+Thumbs.db
+.DS_Store
