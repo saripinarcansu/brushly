@@ -18,10 +18,10 @@ from .value_map import value_map
 
 # ölçüm adı: (en düşük beklenen, en yüksek beklenen, ağırlık)
 CALIBRATION = {
-    "edge_density": (0.002, 0.090, 0.40),
-    "contour_count": (10.0, 1000.0, 0.25),
-    "value_regions": (7.0, 130.0, 0.20),
-    "color_entropy": (0.5, 5.0, 0.15),
+    "edge_density": (0.005, 0.105, 0.30),
+    "contour_count": (50.0, 1300.0, 0.15),
+    "value_regions": (10.0, 115.0, 0.30),
+    "color_entropy": (1.5, 4.8, 0.25),
 }
 
 LABELS = [(25, "simple"), (50, "medium"), (75, "complex"), (101, "very_complex")]
