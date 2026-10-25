@@ -10,6 +10,7 @@ import re
 from app.ai.schemas.analysis import Analysis
 from app.ai.schemas.plan import LEVEL_STEPS, STAGE_RANK, Plan
 from app.ai.validators.analysis_validator import ValidationResult
+from app.ai.validators.plan_text_rules import check_text_rules
 
 MAX_WORDS_WARN = 40
 MAX_WORDS_ERROR = 55
@@ -112,11 +113,18 @@ def validate_plan(plan: Plan, analysis: Analysis) -> ValidationResult:
 
     # 8) Nesne kapsama
     if steps:
-        pointing = sum(1 for s in steps if s.focus_object_ids)
-        if pointing < math.ceil(n / 2):
-            warnings.append(f"Adımların çoğu bir nesneye bağlı değil ({pointing}/{n}).")
+        # yerleşim / oran / bitiş adımları doğal olarak tüm görsele aittir; yalnızca nesneye bağlanabilecek adımları say
+        eligible = [s for s in steps if s.step_type not in ("setup", "proportion", "finish")]
+        pointing = sum(1 for s in eligible if s.focus_object_ids)
+        if eligible and pointing < math.ceil(len(eligible) / 2):
+            warnings.append(f"Nesneye bağlanabilecek adımların çoğu bir nesneye bağlı değil ({pointing}/{len(eligible)}).")
         if plan.mode == "subject":
             primary_ids = {o.id for o in analysis.objects if o.role == "primary"}
             if primary_ids and not any(set(s.focus_object_ids) & primary_ids for s in steps):
                 warnings.append("Konu modunda ama hiçbir adım ana nesneye bağlı değil.")
+
+    # 9) plan_v2 metin kuralları: iç kimlik sızması (hata), ton / teknik sözcüğü / yabancı sözcük (uyarı)
+    text_errors, text_warnings = check_text_rules(plan, analysis)
+    errors.extend(text_errors)
+    warnings.extend(text_warnings)
     return result

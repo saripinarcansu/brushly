@@ -7,7 +7,7 @@ Kullanım (backend klasöründen):
     python -m evals.run_plan --level beginner advanced --lang tr
     python -m evals.run_plan --technique watercolor --limit 5
 Girdi : evals/outputs/analysis/analysis_v2/<model>/*.json   (Adım 4c çıktısı)
-Çıktı : evals/outputs/plans/plan_v1/<model>/<seviye>_<dil>_<teknik>/  ->  index.html, report.csv, <ad>.json
+Çıktı : evals/outputs/plans/plan_v2/<model>/<seviye>_<dil>_<teknik>/  ->  index.html, report.csv, <ad>.json
 """
 import argparse
 import csv
@@ -23,7 +23,7 @@ from pydantic import ValidationError
 
 from app.ai.analysis_service import prepare_image
 from app.ai.plan_service import generate_plan
-from app.ai.prompts.plan_v1 import PROMPT_VERSION
+from app.ai.prompts.plan_v2 import PROMPT_VERSION
 from app.ai.providers.base import AIError
 from app.ai.schemas.analysis import Analysis
 from app.ai.schemas.plan import LEVEL_STEPS, LEVELS, SCHEMA_VERSION, TECHNIQUES

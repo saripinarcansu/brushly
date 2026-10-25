@@ -11,7 +11,7 @@ from pydantic import ValidationError
 
 from app.ai.fallback_plan import build_fallback_plan
 from app.ai.planning import plan_mode
-from app.ai.prompts.plan_v1 import SYSTEM_INSTRUCTION, build_retry_prompt, build_user_prompt
+from app.ai.prompts.plan_v2 import SYSTEM_INSTRUCTION, build_retry_prompt, build_user_prompt
 from app.ai.providers.base import AIError, AIProvider, Usage
 from app.ai.retry import call_with_backoff
 from app.ai.schemas.analysis import Analysis
@@ -93,6 +93,7 @@ def generate_plan(
                 plan = None
             else:
                 plan = to_plan(raw, level=level, technique=technique, language=language, mode=mode, analysis_ref=analysis_ref)
+                plan.materials = list(TECHNIQUES[technique][language])  # malzemeyi model değil kod yazar (tutarlılık)
                 validation = validate_plan(plan, analysis)
                 errors = validation.errors
 
