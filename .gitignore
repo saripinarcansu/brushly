@@ -16,3 +16,4 @@ backend/evals/outputs/*
 # Windows / editör
 Thumbs.db
 .DS_Store
+outputs/
