@@ -188,6 +188,17 @@ def _demo():
     return plan, an, buf.getvalue(), "demo"
 
 
+def _load_wrapped(path: str, key: str) -> dict:
+    """Duz JSON ya da kayit zarfi ({"meta":..., key: {...}}) okur; icteki nesneyi dondurur."""
+    import json
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    if isinstance(data, dict) and "meta" in data and key in data:
+        inner = data[key]
+        if not isinstance(inner, dict):
+            raise SystemExit(f"{path}: zarfta '{key}' bos (status={data.get('status')}). Baska bir dosya sec.")
+        return inner
+    return data
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--plan"); ap.add_argument("--analysis"); ap.add_argument("--image")
@@ -199,8 +210,8 @@ def main() -> int:
         if not (a.plan and a.analysis and a.image):
             print("Gerekli: --plan, --analysis, --image  (ya da --demo)"); return 2
         from app.ai.schemas.analysis import Analysis
-        plan = Plan.model_validate_json(Path(a.plan).read_text(encoding="utf-8"))
-        analysis = Analysis.model_validate_json(Path(a.analysis).read_text(encoding="utf-8"))
+        plan = Plan.model_validate(_load_wrapped(a.plan, "plan"))
+        analysis = Analysis.model_validate(_load_wrapped(a.analysis, "analysis"))
         img_bytes = Path(a.image).read_bytes(); name = Path(a.plan).stem
     from PIL import Image
     w, h = Image.open(io.BytesIO(img_bytes)).size
