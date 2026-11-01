@@ -1,0 +1,536 @@
+{
+  "version": "1.0",
+  "language": "tr",
+  "steps": [
+    {
+      "step_index": 1,
+      "step_type": "setup",
+      "guide_layer": "none",
+      "items": [],
+      "chips": [],
+      "dim_outside": null,
+      "tone_strip": false,
+      "proximity_glow": false
+    },
+    {
+      "step_index": 2,
+      "step_type": "proportion",
+      "guide_layer": "faded_reference",
+      "items": [
+        {
+          "kind": "grid_thirds",
+          "object_id": null,
+          "style": "solid",
+          "emphasis": "soft",
+          "bbox": [
+            0.0,
+            0.0,
+            1.0,
+            1.0
+          ],
+          "center": null,
+          "radii": null,
+          "points": null,
+          "text": null
+        },
+        {
+          "kind": "center_cross",
+          "object_id": null,
+          "style": "dashed",
+          "emphasis": "soft",
+          "bbox": null,
+          "center": [
+            0.49,
+            0.53
+          ],
+          "radii": [
+            0.04,
+            0.04
+          ],
+          "points": null,
+          "text": null
+        },
+        {
+          "kind": "measure_bracket",
+          "object_id": null,
+          "style": "solid",
+          "emphasis": "normal",
+          "bbox": [
+            0.14,
+            0.14,
+            0.84,
+            0.92
+          ],
+          "center": null,
+          "radii": null,
+          "points": null,
+          "text": "70% × 78%"
+        },
+        {
+          "kind": "focus_node",
+          "object_id": null,
+          "style": "solid",
+          "emphasis": "focus",
+          "bbox": null,
+          "center": [
+            0.3333,
+            0.3333
+          ],
+          "radii": null,
+          "points": null,
+          "text": null
+        }
+      ],
+      "chips": [
+        {
+          "text": "Odak noktası",
+          "index": "01",
+          "anchor": [
+            0.3333,
+            0.3333
+          ],
+          "placement": "below"
+        }
+      ],
+      "dim_outside": null,
+      "tone_strip": false,
+      "proximity_glow": true
+    },
+    {
+      "step_index": 3,
+      "step_type": "block_in",
+      "guide_layer": "faded_reference",
+      "items": [
+        {
+          "kind": "box_handles",
+          "object_id": "obj_1",
+          "style": "solid",
+          "emphasis": "normal",
+          "bbox": [
+            0.13,
+            0.13,
+            0.85,
+            0.93
+          ],
+          "center": null,
+          "radii": null,
+          "points": null,
+          "text": null
+        },
+        {
+          "kind": "fit_ellipse",
+          "object_id": "obj_1",
+          "style": "dashed",
+          "emphasis": "normal",
+          "bbox": null,
+          "center": [
+            0.49,
+            0.53
+          ],
+          "radii": [
+            0.35,
+            0.39
+          ],
+          "points": null,
+          "text": null
+        },
+        {
+          "kind": "fit_ellipse",
+          "object_id": "obj_1",
+          "style": "dashed",
+          "emphasis": "soft",
+          "bbox": null,
+          "center": [
+            0.49,
+            0.53
+          ],
+          "radii": [
+            0.154,
+            0.39
+          ],
+          "points": null,
+          "text": null
+        }
+      ],
+      "chips": [
+        {
+          "text": "tekir kedi",
+          "index": "01",
+          "anchor": [
+            0.49,
+            0.14
+          ],
+          "placement": "above"
+        }
+      ],
+      "dim_outside": null,
+      "tone_strip": false,
+      "proximity_glow": true
+    },
+    {
+      "step_index": 4,
+      "step_type": "structure",
+      "guide_layer": "lineart_main",
+      "items": [
+        {
+          "kind": "axis_line",
+          "object_id": "obj_1",
+          "style": "solid",
+          "emphasis": "normal",
+          "bbox": null,
+          "center": null,
+          "radii": null,
+          "points": [
+            [
+              0.49,
+              0.12
+            ],
+            [
+              0.49,
+              0.94
+            ]
+          ],
+          "text": null
+        },
+        {
+          "kind": "axis_line",
+          "object_id": "obj_1",
+          "style": "dashed",
+          "emphasis": "soft",
+          "bbox": null,
+          "center": null,
+          "radii": null,
+          "points": [
+            [
+              0.245,
+              0.53
+            ],
+            [
+              0.735,
+              0.53
+            ]
+          ],
+          "text": null
+        },
+        {
+          "kind": "fit_ellipse",
+          "object_id": "obj_1",
+          "style": "dashed",
+          "emphasis": "normal",
+          "bbox": null,
+          "center": [
+            0.49,
+            0.3584
+          ],
+          "radii": [
+            0.224,
+            0.1716
+          ],
+          "points": null,
+          "text": null
+        },
+        {
+          "kind": "fit_ellipse",
+          "object_id": "obj_1",
+          "style": "dashed",
+          "emphasis": "normal",
+          "bbox": null,
+          "center": [
+            0.49,
+            0.6704
+          ],
+          "radii": [
+            0.35,
+            0.234
+          ],
+          "points": null,
+          "text": null
+        }
+      ],
+      "chips": [
+        {
+          "text": "dikey eksen",
+          "index": null,
+          "anchor": [
+            0.49,
+            0.12
+          ],
+          "placement": "right"
+        }
+      ],
+      "dim_outside": null,
+      "tone_strip": false,
+      "proximity_glow": true
+    },
+    {
+      "step_index": 5,
+      "step_type": "contour",
+      "guide_layer": "lineart_main",
+      "items": [
+        {
+          "kind": "contour_trace",
+          "object_id": "obj_1",
+          "style": "solid",
+          "emphasis": "focus",
+          "bbox": [
+            0.14,
+            0.14,
+            0.84,
+            0.92
+          ],
+          "center": null,
+          "radii": null,
+          "points": null,
+          "text": null
+        },
+        {
+          "kind": "focus_node",
+          "object_id": null,
+          "style": "solid",
+          "emphasis": "focus",
+          "bbox": null,
+          "center": [
+            0.49,
+            0.14
+          ],
+          "radii": null,
+          "points": null,
+          "text": null
+        }
+      ],
+      "chips": [
+        {
+          "text": "buradan başla",
+          "index": null,
+          "anchor": [
+            0.49,
+            0.14
+          ],
+          "placement": "above"
+        },
+        {
+          "text": "tek akıcı çizgi",
+          "index": null,
+          "anchor": [
+            0.84,
+            0.53
+          ],
+          "placement": "left"
+        }
+      ],
+      "dim_outside": [
+        0.1,
+        0.1,
+        0.88,
+        0.96
+      ],
+      "tone_strip": false,
+      "proximity_glow": true
+    },
+    {
+      "step_index": 6,
+      "step_type": "detail",
+      "guide_layer": "lineart_detail",
+      "items": [
+        {
+          "kind": "box_handles",
+          "object_id": "obj_2",
+          "style": "solid",
+          "emphasis": "soft",
+          "bbox": [
+            0.31,
+            0.29,
+            0.46,
+            0.41
+          ],
+          "center": null,
+          "radii": null,
+          "points": null,
+          "text": null
+        }
+      ],
+      "chips": [
+        {
+          "text": "buraya odaklan",
+          "index": null,
+          "anchor": [
+            0.385,
+            0.3
+          ],
+          "placement": "above"
+        }
+      ],
+      "dim_outside": [
+        0.29,
+        0.27,
+        0.48,
+        0.43
+      ],
+      "tone_strip": false,
+      "proximity_glow": true
+    },
+    {
+      "step_index": 7,
+      "step_type": "value",
+      "guide_layer": "value_map",
+      "items": [
+        {
+          "kind": "light_arrow",
+          "object_id": null,
+          "style": "solid",
+          "emphasis": "focus",
+          "bbox": null,
+          "center": null,
+          "radii": null,
+          "points": [
+            [
+              0.12,
+              0.12
+            ],
+            [
+              0.3235,
+              0.3455
+            ]
+          ],
+          "text": null
+        },
+        {
+          "kind": "shade_hatch",
+          "object_id": "obj_1",
+          "style": "solid",
+          "emphasis": "normal",
+          "bbox": [
+            0.525,
+            0.14,
+            0.84,
+            0.92
+          ],
+          "center": null,
+          "radii": null,
+          "points": null,
+          "text": null
+        }
+      ],
+      "chips": [
+        {
+          "text": "ışık yönü",
+          "index": null,
+          "anchor": [
+            0.12,
+            0.12
+          ],
+          "placement": "right"
+        },
+        {
+          "text": "gölge düşen alan",
+          "index": null,
+          "anchor": [
+            0.6825,
+            0.92
+          ],
+          "placement": "above"
+        }
+      ],
+      "dim_outside": null,
+      "tone_strip": true,
+      "proximity_glow": true
+    },
+    {
+      "step_index": 8,
+      "step_type": "finish",
+      "guide_layer": "none",
+      "items": [
+        {
+          "kind": "corner_marks",
+          "object_id": null,
+          "style": "solid",
+          "emphasis": "normal",
+          "bbox": [
+            0.03,
+            0.03,
+            0.97,
+            0.97
+          ],
+          "center": null,
+          "radii": null,
+          "points": null,
+          "text": null
+        },
+        {
+          "kind": "check_nodes",
+          "object_id": "obj_1",
+          "style": "solid",
+          "emphasis": "normal",
+          "bbox": null,
+          "center": [
+            0.49,
+            0.53
+          ],
+          "radii": null,
+          "points": null,
+          "text": "1"
+        },
+        {
+          "kind": "check_nodes",
+          "object_id": "obj_2",
+          "style": "solid",
+          "emphasis": "normal",
+          "bbox": null,
+          "center": [
+            0.385,
+            0.35
+          ],
+          "radii": null,
+          "points": null,
+          "text": "2"
+        },
+        {
+          "kind": "check_nodes",
+          "object_id": "obj_3",
+          "style": "solid",
+          "emphasis": "normal",
+          "bbox": null,
+          "center": [
+            0.615,
+            0.35
+          ],
+          "radii": null,
+          "points": null,
+          "text": "3"
+        }
+      ],
+      "chips": [
+        {
+          "text": "oran",
+          "index": "01",
+          "anchor": [
+            0.49,
+            0.53
+          ],
+          "placement": "right"
+        },
+        {
+          "text": "kenar",
+          "index": "02",
+          "anchor": [
+            0.385,
+            0.35
+          ],
+          "placement": "below"
+        },
+        {
+          "text": "ton",
+          "index": "03",
+          "anchor": [
+            0.615,
+            0.35
+          ],
+          "placement": "above"
+        }
+      ],
+      "dim_outside": null,
+      "tone_strip": false,
+      "proximity_glow": true
+    }
+  ]
+}
