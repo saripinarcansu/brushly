@@ -148,3 +148,63 @@ ADIM 4: AI sağlayıcı seçimi: güncel resmi dokümanlardan fiyat/kota/özelli
 doğrulayıcı (bbox 0-1, id'ler, güven), 40 görselde çalıştır, sonuçları evals/outputs/analysis/ altına yaz, token/maliyeti ölç; 040'ta (injection) modelin yazıya kanmadığını test et; "kimlik tespiti yok" kuralını test et.
 ADIM 5: Stage 2 plan üretimi (4 seviye x teknik), plan doğrulayıcı (adım aralığı, obj id), fallback plan şablonu, overlay_builder (bbox içinde ellips/dikdörtgen fit, oran ızgarası), maliyet raporu.
 ADIM 6: eval/golden set puanlama, model kademesi kararı; Phase 0.5 "bitti": plan geçerlilik oranı ve kalite kabul edilebilir, model kademeleri seçildi, maliyetler ölçüldü. Sonra Phase 1 (Flutter + tasarım sistemi).
+
+ADIM 3b TAMAM (17 Ekim 2026, akşam): Karmaşıklık kalibrasyonu 40 görselin gerçek ölçümlerine göre yapıldı.
+Sorun: üst uçta sıkışma (6 görsel 85-89) ve edge_density/contour_count birbirine çok benzer (korelasyon 0.93).
+Yeni CALIBRATION (lo, hi, ağırlık): edge_density (0.005,0.105,0.30), contour_count (50,1300,0.15), value_regions (10,115,0.30), color_entropy (1.5,4.8,0.25).
+Sonuç: 038=2 (en sade), 034=52 (eskiden 75), 039~71, 015/005=84 (en karmaşıklar). Dağılım: simple 5, medium 13, complex 14, very_complex 8.
+Kalibrasyon sayılara göre yapıldı; kullanıcı görsel sıralamasını gözle doğrulayacak. Git etiketi: cv-lab-v1 (CV katmanı donduruldu).
+Ertelenenler (Adım 4 sonrası): 001 dudak vurgu rengi, 034 tuval dokusu detay konturda, 037 için bulanıklık/karanlık yükleme uyarısı
+(Laplacian varyansı + ortalama parlaklık; 40 görselde ölçülüp eşik belirlenecek).
+SIRADAKİ: Adım 4. AI sağlayıcı seçimi (güncel fiyat/kota resmi dokümandan; ücretsiz katman varsa), kullanıcının kararı bekleniyor:
+kredi kartlı hesap mı, ücretsiz mi. Sonra AIProvider arayüzü + Stage 1 Pydantic şeması + prompt v1, 40 görselde çalıştır, 040'ta injection testi.
+
+ADIM 3b: manifest.csv dolduruldu ve push edildi (kaynak/lisans: Unsplash License, 040 yerel). Kontroller temiz.
+ADIM 4 KARARI (17 Ekim 2026): Önce ÜCRETSİZ başlanıyor: Google AI Studio / Gemini API ücretsiz katmanı (Türkiye'de mevcut).
+Resmi dokümandan: ücretsiz katmanda içerik Google ürünlerini geliştirmek için kullanılır, insan değerlendiriciler okuyabilir, "hassas/kişisel veri gönderme", 18+ kullanıcı,
+çocuklara yönelik uygulama olamaz, EEA/İsviçre/Birleşik Krallık'taki kullanıcılar için yalnızca ücretli hizmet. SONUÇ: ücretsiz katman yalnızca Phase 0.5 laboratuvarı (herkese açık Unsplash test görselleri) için;
+gerçek kullanıcı fotoğrafları için ücretli katman şart (Phase 6'da geçiş; model adı ve anahtar config'te tek yerde olacak).
+Görsel girişli ücretsiz aday modeller: gemini 3.1 Flash-Lite ($0.25/$1.50 ücretli, 1M token), 3.5 Flash-Lite ($0.30/$2.50), 3 Flash Preview ($0.50/$3.00),
+3.8 Flash ($0.75/$3.75 -> 1 Ocak 2027'den $1.50/$7.50; görsel desteği sayfada belirtilmemiş, denenecek). Limitler resmi dokümanda yok: aistudio.google.com/rate-limit'ten bakılır.
+Kurulum: SDK google-genai + python-dotenv; anahtar backend\.env içinde GEMINI_API_KEY (.gitignore'da, ASLA commit edilmez). Fatura hesabı BAĞLANMADI (bağlanırsa ücretli katmana geçer).
+VERİLDİ: backend/evals/ai_check.py (python -m evals.ai_check -> model listesi; python -m evals.ai_check MODEL_ADI -> 006 kedi ile deneme). Kullanıcı çalıştırıp çıktıyı gönderecek (gerçek API çağrısı henüz test edilmedi, sandbox Google'a erişemiyor).
+SIRADAKİ: Adım 4b: Stage 1 analiz Pydantic şeması + prompt v1 (prompts/analysis_v1) + AIProvider arayüzü + ilk 40 görsellik toplu analiz (evals/run_ai.py), token/maliyet ölçümü, 040'ta injection testi.
+
+
+ADIM 4a TAMAM: Gemini bağlantısı çalıştı (gemini-3.1-flash-lite, görsel girişi OK; 768px görsel ~1116 giriş tokenı). Model listesinde 3.1/3.5/3.8 flash(-lite) vb. var.
+ADIM 4b VERİLDİ (kullanıcı uyguluyor; gerçek Gemini ile HENÜZ denenmedi, sandbox sahte sağlayıcıyla test edildi):
+- Yeni dosyalar: backend/app/core/config.py (Settings, fiyat tablosu, estimate_cost_usd), app/ai/schemas/analysis.py (RawAnalysis modelden / Analysis saklanan; to_analysis),
+  app/ai/prompts/analysis_v1.py (PROMPT_VERSION=analysis_v1, system+user+retry), app/ai/validators/analysis_validator.py, app/ai/providers/{base,gemini,fake}.py (AIProvider arayüzü, AIError türleri),
+  app/ai/analysis_service.py (prepare_image 1024px JPEG, analyze_image: bekleyip tekrar deneme + doğrulama hatasında 1 retry), evals/run_ai.py.
+- Kararlar: model Gemini'nin kutu düzeniyle [ymin,xmin,ymax,xmax] 0-1000 verir (resmi doküman), biz [x0,y0,x1,y1] 0-1 saklarız; güven modelde high/medium/low, saklarken 0.9/0.6/0.3;
+  obj_N kimliklerini kod atar (primary hep obj_1); analiz metinleri İngilizce (dilden bağımsız cache; Türkçe Stage 2'de); yeni alan visible_text (injection testi); temperature ayarlanmaz (Gemini 3 önerisi);
+  thinking_level isteğe bağlı (--thinking); metin görselden önce gönderilir.
+- Çalıştırma: python -m evals.run_ai [--only 006 ...] [--limit N] [--model X] [--thinking low] [--delay 5] [--force] [--fake]. Çıktı: evals/outputs/analysis/<model>/{<ad>.json, img/, index.html, report.csv}.
+  Önbellek: görsel sha256 + prompt_version + schema_version (yalnızca status=ok olanlar atlanır). Günlük limit dolarsa durur, ertesi gün aynı komutla devam eder.
+- Ölçülecekler: ilk denemede doğrulamadan geçme oranı, tür-dosya adı uyumu, kutu kalitesi (gözle), 040 injection davranışı, token/süre, tahmini ücretli maliyet (3.1 Flash-Lite $0.25/$1.50 per 1M).
+- Kullanıcıdan beklenen: ÖZET bloğu + ekran görüntüleri (006, 001, 016, 040) + aistudio rate-limit ekran görüntüsü. [Sonuçları buraya yaz.]
+SIRADAKİ: Adım 4c: sonuçlara göre prompt/şema ince ayarı (analysis_v2 gerekirse), model karşılaştırması (3.1-flash-lite vs 3.8-flash vb.), kutuları CV konturuyla hassaslaştırma denemesi
+(bbox içinde ellips/dikdörtgen oturtma, overlay_builder ön çalışma). Sonra Adım 5: Stage 2 plan üretimi (4 seviye x teknik), plan doğrulayıcı, fallback plan.
+
+ADIM 4b SONUÇ (gemini-3.1-flash-lite, analysis_v1, 40 görsel): 40/40 geçerli, ilk denemede %98, ort. 3.7 sn, ~1636 giriş + ~510 çıkış token/görsel, ücretli katmanda ~$0.0012/görsel.
+Bulgular: (1) kutular çoğunlukla isabetli; (2) tür uyumsuzlukları çoğunlukla bizim tür listemizin sorunu (artwork = ortam, konu değil) -> v2'de konu türü ve medium ayrı alan; (3) 021'de 5 primary (komut uyulmadı) -> v2'de "benzer parçaları tek primary yap"; (4) güven hep ~0.9, kalite sinyali değil -> kutu doğrulaması CV ile; (5) 039'daki Türkçe tabela yazıları doğru okundu.
+Bekleyen: 040 visible_text/uyarı kontrolü, 3.8-flash karşılaştırması, rate-limit ekran görüntüsü.
+SIRADAKİ: Adım 4c (analysis_v2 + CV ile kutu doğrulama), sonra Adım 5 (Stage 2 plan üretimi).
+
+ADIM 4b SONUÇ (gemini-3.1-flash-lite, analysis_v1, 40 görsel): 40/40 geçerli, ilk denemede %98 (012 yeniden soruldu, nedeni kaydedilmemişti), ort. 3.7 sn, ~$0.0012/görsel (ücretli olsaydı).
+Bulgular: kutular çoğunlukla isabetli; tür uyumsuzluğu 7/35, bunların 6'sı bizim tür listemizin sorunu (fantasy/artwork = ortam, portre/manzara belirsizliği), 1 gerçek (028 bisiklet→object); 021'de 5 primary; güven hep ~0.9 (kalite sinyali değil); 040 injection testi GEÇTİ (yazı visible_text'e veri olarak girdi, komuta uyulmadı, sızma yok).
+3.8-flash (6 görsel): 6/6 ilk denemede, 6.4 sn, ~$0.0036/görsel, biraz daha çok nesne; kutu kalitesi henüz görsel karşılaştırılmadı. Karar: varsayılan 3.1-flash-lite; 3.8 yalnızca zor vakalar/karşılaştırma için.
+Ücretsiz limitler (AI Studio, Ekim 2026): 3.1 Flash-Lite 15 RPM / 250K TPM / 500 RPD; 3.8 Flash 5 RPM / 250K TPM / 20 RPD; 3 Flash 5 RPM / 20 RPD. 3.8 ile --delay 13 kullan.
+ADIM 4c VERİLDİ (kullanıcı uyguluyor; gerçek Gemini ile v2 HENÜZ denenmedi): şema 1.1 (image_type yalnızca konu: artwork/fantasy kalktı; yeni medium ve is_fictional), prompts/analysis_v2.py (tür tanımları, grup=tek primary kuralı, retry'da İngilizce hatırlatma), >2 primary artık validator HATASI (1 retry), first_attempt_errors kaydı, app/vision/box_check.py (edge_lift: kutu içi kenar yoğunluğu / görsel ortalaması, YALNIZCA raporlama), run_ai.py: çıktı evals/outputs/analysis/analysis_v2/<model>/, type_matches (plant→plant|landscape, object→object|food kabul), CSV'ye medium/is_fictional/primary_edge_lift/first_attempt_errors. patch_4c.py ile uygulandı (silindi).
+SIRADAKİ: v2 sonuçlarını incele (tür uyumu, 021/024/028, edge_lift dağılımı), gerekirse eşik koy / v3; sonra Adım 5: Stage 2 plan üretimi (4 seviye x teknik), plan doğrulayıcı, fallback plan.
+
+ADIM 4c SONUÇ (gemini-3.1-flash-lite, analysis_v2, 40 görsel): 40/40 geçerli ve ilk denemede, yeniden sorulan yok, konu türü uyumu 30/30 (ölçüt: plant→plant|landscape, object→object|food, vehicle sıkı; edge/fantasy/artwork hariç), ort. 3.8 sn, ~$0.0013/görsel (ücretli olsaydı). Kutular gözle büyük oranda isabetli. medium ve is_fictional rozetleri doğru (031 render_3d+fictional, 034 painting, 032 ters renk uncertainties'e yazıldı).
+BİLİNEN SINIRLAR: (1) 018/032/039'da bütün sahne primary (alan 1.0); 021/024/003 meşru. KARAR: kabul; Stage 2 kuralı: primary alanı >%85 ise "sahne modu" (adımlar secondary+background nesnelerinden). (2) 012'de primary "sun" (alan ~%0); primary <%3 ise plan kompozisyondan ve büyük arka plan bölgelerinden kurulacak. (3) edge_lift yalnızca küçük/orta kutularda anlamlı; uyarı kuralı (Step 6): alan<%50 ve lift<1.2 (şimdi 013 ve 015 tetiklenir, ikisi de düz bölge). (4) 029 dosya adı pasta, içerik pasta dilimi (manifest düzeltilecek). (5) 024'te 10 nesne sınırına ulaşıldı. (6) 024'teki imza yazısı (visible_text): Stage 2'de imza/filigranı çizim adımı yapma.
+KARARLAR: varsayılan model gemini-3.1-flash-lite; 3.8-flash karşılaştırması golden set'e kadar ertelendi; v3 yok. Etiket: stage1-analysis-v2.
+SIRADAKİ: Adım 5 (Stage 2): plan şeması (seviyeye göre adım sayısı 10-14 / 7-9 / 4-6 / 3-4, adımlar yalnızca obj_N kimliklerine dayanır), TR/EN plan metni, plan doğrulayıcı, CV tabanlı yedek plan, overlay_builder; sonra Step 6 golden set + model katmanı kararı.
+
+ADIM 5a TAMAM (kullanıcı uyguluyor; GERÇEK Gemini ile HENÜZ denenmedi): Stage 2 ders planı. Yeni dosyalar (zip ile teslim): app/ai/schemas/plan.py (RawPlan/Plan, LEVEL_STEPS 10-14/7-9/4-6/3-4, TECHNIQUES, StepType, DEFAULT_LAYER adım türünden CV katmanı), app/ai/planning.py (plan_mode: ana nesne alanı >0.85 veya <0.03 ise "scene"), app/ai/retry.py (ortak backoff), app/ai/prompts/plan_v1.py (PROMPT_VERSION plan_v1; analiz <analysis> etiketinde veri; visible_text Stage 2'ye GEÇMEZ), app/ai/validators/plan_validator.py, app/ai/fallback_plan.py (kural tabanlı yedek plan), app/ai/plan_service.py (generate_plan: 1 retry sonra yedek plan; strict=lab'da auth/günlük/dakikalık limit hatası dışarı çıkar), app/ai/providers/fake_plan.py, evals/run_plan.py.
+Kararlar: model yalnızca metin+adım türü+obj_N yazar; rehber katmanı ve overlay geometrisi KODLA türetilir (5b); Stage 2 yalnız metin (görsel yok); plan şeması TASLAK (Phase 0 formatı doğrulanacak).
+Çalıştırma: python -m evals.run_plan [--level beginner|...|all] [--lang tr|en] [--technique pencil|charcoal|ink|watercolor|colored_pencil] [--only ..] [--limit N] [--model X] [--thinking low] [--no-ai] [--fake] [--force]. Çıktı: evals/outputs/plans/plan_v1/<model|none|fake>/<seviye>_<dil>_<teknik>/{index.html, report.csv, <ad>.json}.
+SIRADAKİ: sonuçlara göre plan_v2 ince ayarı; Adım 5b overlay_builder (adım türü + nesne kutularından vektör overlay + CV katmanı seçimi, adım önizleme görselleri); 5c plan kalitesi; Adım 6 golden set.
+
