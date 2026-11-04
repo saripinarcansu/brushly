@@ -7,6 +7,9 @@ Amaç harika bir ders değil, "kullanıcı asla boş ekranla kalmasın" güvence
 Seviye ayarı:
   beginner (12 adım) ve intermediate (8 adım): 14 adımlık havuzdan, öncelik sırasına göre seçilir.
   advanced (5 adım) ve professional (4 adım): ayrı, kısa şablonlar.
+
+5c düzeltmesi (karne): her adımın "sık yapılan hata" metni var (advanced/professional dahil);
+aynı cümleyle başlayan talimatlar ayrıştırıldı (ışık cümlesi + sahne adları).
 """
 from app.ai.planning import ids_by_role, plan_mode
 from app.ai.schemas.analysis import Analysis
@@ -60,9 +63,11 @@ NAMES = {
 POOL = [
     ("setup", "setup", "none", 7, {
         "tr": ("Hazırlan", "Referans görseli çizeceğin yerin yanına koy. Kağıdını ve {tools} hazırla; ilk çizgileri çok hafif çizeceğiz.",
-               "Referansı gözünün hizasına yakın tut, sık sık bakacaksın.", ""),
+               "Referansı gözünün hizasına yakın tut, sık sık bakacaksın.",
+               "Referansı çok uzağa koymak; her bakışta nerede kaldığını kaybedersin."),
         "en": ("Get ready", "Put the reference image next to your drawing area. Get your paper and {tools} ready; the first lines will be very light.",
-               "Keep the reference near eye level because you will look at it often.", ""),
+               "Keep the reference near eye level because you will look at it often.",
+               "Placing the reference too far away; you lose your place every time you look."),
     }),
     ("proportion", "proportion", "none", None, {
         "tr": ("Çerçeveyi çiz", "Kağıdına, referansla aynı oranda bir dikdörtgen çerçeve çiz. Sonra çerçevenin ortasından bir dikey ve bir yatay hafif çizgi geçir. Bu çizgiler her şeyi doğru yere koymana yardım eder.",
@@ -95,22 +100,22 @@ POOL = [
                "Look at the reference while drawing the line; your hand follows.", "Going over the same line again and again until it is thick."),
     }),
     ("contour_second", "contour", "second", 10, {
-        "tr": ("Küçük parçaların çizgisini çiz", "{second} için dış çizgileri çiz. Ana çizgiyle nasıl birleştiklerine dikkat et.",
-               "Önce ana çizgiye bağlandıkları yeri bul.", ""),
+        "tr": ("Küçük parçaların çizgisini çiz", "Şimdi {second} için dış çizgileri çiz. Ana çizgiyle nasıl birleştiklerine dikkat et.",
+               "Önce ana çizgiye bağlandıkları yeri bul.", "Küçük parçaları ana çizgiden kopuk, havada kalmış gibi çizmek."),
         "en": ("Outline the small parts", "Draw the outlines for {second}. Notice how they join the main outline.",
-               "First find where they connect to the main outline.", ""),
+               "First find where they connect to the main outline.", "Drawing the small parts floating, not joined to the main outline."),
     }),
     ("detail_large", "detail", "main", 6, {
         "tr": ("Büyük ayrıntıları ekle", "Gözüne ilk çarpan ayrıntıları ekle: belirgin çizgiler, desenler, büyük işaretler. Küçük ayrıntıları sonraya bırakıyoruz.",
-               "Önce büyük ayrıntılar, çünkü küçükler onlara göre yerleşir.", ""),
+               "Önce büyük ayrıntılar, çünkü küçükler onlara göre yerleşir.", "Ayrıntıları bütüne bakmadan, tek tek eklemek."),
         "en": ("Add the large details", "Add the details you notice first: strong lines, patterns, big marks. We leave the small details for later.",
-               "Big details first, because the small ones are placed relative to them.", ""),
+               "Big details first, because the small ones are placed relative to them.", "Adding details one by one without looking at the whole."),
     }),
     ("detail_small", "detail", "main", 11, {
         "tr": ("Küçük ayrıntıları ekle", "Şimdi küçük ayrıntıları ekle. Hepsini çizmeye çalışma; önemli olanları seç.",
-               "Az ama doğru yerde ayrıntı, çok ama dağınık ayrıntıdan iyidir.", ""),
+               "Az ama doğru yerde ayrıntı, çok ama dağınık ayrıntıdan iyidir.", "Gördüğün her küçük ayrıntıyı çizmeye çalışmak."),
         "en": ("Add the small details", "Now add the small details. Do not try to draw all of them; choose the important ones.",
-               "A few details in the right places beat many scattered ones.", ""),
+               "A few details in the right places beat many scattered ones.", "Trying to draw every small detail you see."),
     }),
     ("background", "detail", "bg", 8, {
         "tr": ("Arka planı ekle", "Arka planı basit tut: büyük alanları hafifçe çiz ya da gölgele. Dikkatin ana konuda kalsın.",
@@ -120,21 +125,21 @@ POOL = [
     }),
     ("value_plan", "value", "none", 9, {
         "tr": ("Işığı planla", "{light_sentence} En açık ve en koyu bölgeleri bul ve çok hafifçe işaretle (ya da aklında not al).",
-               "Gözlerini kısarak bak: açık ve koyu alanlar daha kolay ayrılır.", ""),
+               "Gözlerini kısarak bak: açık ve koyu alanlar daha kolay ayrılır.", "Işığın yönünü çizimin ortasında değiştirmek."),
         "en": ("Plan the light", "{light_sentence} Find the lightest and darkest areas and mark them very lightly (or just note them in your mind).",
-               "Squint your eyes: light and dark areas separate more easily.", ""),
+               "Squint your eyes: light and dark areas separate more easily.", "Changing the light direction halfway through."),
     }),
     ("tone", "TONE", "main", 3, {
-        "tr": ("Koyu tonları ekle", "{light_sentence} En koyu bölgelerden başla, gölgeleri ışığa göre ekle. Sonra orta tonlara geç; en açık yerleri kağıdın rengi bırak.",
+        "tr": ("Koyu tonları ekle", "Gölge zamanı: {light_sentence} En koyu bölgelerden başla, gölgeleri ışığa göre ekle. Sonra orta tonlara geç; en açık yerleri kağıdın rengi bırak.",
                "Tonları yavaş yavaş koyulaştır; açmak zor, koyulaştırmak kolaydır.", "Her yeri aynı koyulukta boyamak."),
-        "en": ("Add the dark tones", "{light_sentence} Start with the darkest areas and add shadows to match the light. Then add the middle tones; leave the lightest spots as bare paper.",
+        "en": ("Add the dark tones", "Time for shadows: {light_sentence} Start with the darkest areas and add shadows to match the light. Then add the middle tones; leave the lightest spots as bare paper.",
                "Darken slowly; it is easy to make things darker but hard to make them lighter.", "Making everything the same darkness."),
     }),
     ("texture", "texture", "main", 12, {
         "tr": ("Dokuyu ekle", "Yüzeyin dokusunu (tüy, kumaş, taş gibi) kısa çizgi ve lekelerle ima et. Hepsini çizme; birkaç yerde bırak.",
-               "Dokuyu en çok ışıkla gölgenin buluştuğu yerlerde göster.", ""),
+               "Dokuyu en çok ışıkla gölgenin buluştuğu yerlerde göster.", "Dokuyu her yere aynı sıklıkta çizip yüzeyi düzleştirmek."),
         "en": ("Hint at the texture", "Suggest the surface texture (fur, fabric, stone...) with short lines and marks. Do not draw all of it; stop in some places.",
-               "Show texture mostly where light and shadow meet.", ""),
+               "Show texture mostly where light and shadow meet.", "Drawing texture evenly everywhere, which flattens the surface."),
     }),
     ("finish", "finish", "none", None, {
         "tr": ("Son rötuşlar", "Çizimi biraz uzaktan referansla karşılaştır. En önemli yerlerde kontrastı artır, istemediğin çizgileri sil. Bitirmek için acele etme.",
@@ -148,59 +153,77 @@ POOL = [
 ADVANCED = [
     ("a_comp", "proportion", "main", {
         "tr": ("Kompozisyonu kur", "Çerçeveyi ve ana eksenleri kur. {main} ile diğer büyük kütleleri tek seferde doğru oran ve konumda işaretle.",
-               "Önce en büyük kütleleri, sonra aralarındaki boşlukları kontrol et.", ""),
+               "Önce en büyük kütleleri, sonra aralarındaki boşlukları kontrol et.",
+               "Bir kütleyi bitirip ötekine geçmek; hepsini birlikte kur."),
         "en": ("Set the composition", "Set the frame and the main axes. Mark {main} and the other big masses in the right proportion and position in one pass.",
-               "Check the biggest masses first, then the spaces between them.", ""),
+               "Check the biggest masses first, then the spaces between them.",
+               "Finishing one mass before starting the next; build them all together."),
     }),
     ("a_struct", "structure", "main+second", {
         "tr": ("Yapıyı ve çizgiyi oturt", "Ana kütlelerin iç yapısını ve dış çizgilerini kur; {second} için de aynısını yap. Çizgi kalitesine (kalın-ince, sert-yumuşak kenar) dikkat et.",
-               "Her çizgiye bir amaç ver: yapı mı, kenar mı, vurgu mu?", ""),
+               "Her çizgiye bir amaç ver: yapı mı, kenar mı, vurgu mu?",
+               "Bütün çizgileri aynı kalınlıkta çizmek."),
         "en": ("Settle structure and line", "Build the inner structure and the outlines of the main masses; do the same for {second}. Watch line quality (thick-thin, hard-soft edges).",
-               "Give every line a purpose: structure, edge or accent?", ""),
+               "Give every line a purpose: structure, edge or accent?",
+               "Drawing every line with the same weight."),
     }),
     ("a_detail", "detail", "main", {
         "tr": ("Ayrıntıları seç", "Her şeyi çizmeden, anlatımı güçlendiren ayrıntıları seç ve ekle. Odak noktasını diğer alanlardan daha net tut.",
-               "Gözün dinlenmesi için bazı yerleri bilerek sade bırak.", ""),
+               "Gözün dinlenmesi için bazı yerleri bilerek sade bırak.",
+               "Ayrıntıyı resmin her yerine eşit dağıtmak."),
         "en": ("Choose the details", "Instead of drawing everything, choose and add the details that strengthen the idea. Keep the focal point sharper than other areas.",
-               "Leave some areas simple on purpose to rest the eye.", ""),
+               "Leave some areas simple on purpose to rest the eye.",
+               "Spreading detail evenly across the whole picture."),
     }),
     ("a_tone", "TONE", "main", {
         "tr": ("Tonu ya da rengi kur", "{light_sentence} Tonları ya da renkleri 3-4 grupta düşün (açık, orta, koyu, en koyu) ve büyük bloklar hâlinde uygula.",
-               "Büyük blokları bitirmeden küçük geçişlere girme.", ""),
+               "Büyük blokları bitirmeden küçük geçişlere girme.",
+               "Çok fazla ara ton kullanıp büyük ışık-gölge düzenini kaybetmek."),
         "en": ("Set tone or color", "{light_sentence} Think of tones or colors in 3-4 groups (light, mid, dark, darkest) and apply them as big blocks.",
-               "Do not start on small transitions before the big blocks are done.", ""),
+               "Do not start on small transitions before the big blocks are done.",
+               "Using too many in-between tones and losing the big light-shadow pattern."),
     }),
     ("a_finish", "finish", "none", {
         "tr": ("Rötuş ve karar", "Çizimi uzaktan değerlendir. Odak noktasındaki kontrastı güçlendir, dikkat dağıtan yerleri sakinleştir.",
-               "Bitirmeden önce bir kez baş aşağı çevirip bak: oranlar bozuk mu?", ""),
+               "Bitirmeden önce bir kez baş aşağı çevirip bak: oranlar bozuk mu?",
+               "Bitmiş alanları yeniden işleyip tazeliğini bozmak."),
         "en": ("Refine and decide", "Judge the drawing from a distance. Strengthen the contrast at the focal point and calm down distracting areas.",
-               "Turn it upside down once before you finish: are the proportions off?", ""),
+               "Turn it upside down once before you finish: are the proportions off?",
+               "Reworking finished areas until they lose their freshness."),
     }),
 ]
 PROFESSIONAL = [
     ("p_comp", "proportion", "main", {
         "tr": ("Kompozisyon ve kütleler", "Kompozisyonu, oranları ve ana kütleleri tek hamlede kur; en önemli yer {main} olsun.",
-               "Kütleleri küçük bir ön taslakta dene, sonra büyüt.", ""),
+               "Kütleleri küçük bir ön taslakta dene, sonra büyüt.",
+               "Kompozisyonu denemeden doğrudan büyük çizime başlamak."),
         "en": ("Composition and masses", "Set the composition, proportions and main masses in one pass; let {main} be the most important place.",
-               "Try the masses in a small thumbnail first, then scale up.", ""),
+               "Try the masses in a small thumbnail first, then scale up.",
+               "Jumping into the large drawing without testing the composition."),
     }),
     ("p_struct", "structure", "main+second", {
         "tr": ("Yapı ve çizim", "Yapıyı, perspektifi ve dış çizgileri kur. Çizgi kalitesini ve kenar yumuşaklığını baştan planla.",
-               "Kenarları üçe ayır: sert, yumuşak, kaybolan.", ""),
+               "Kenarları üçe ayır: sert, yumuşak, kaybolan.",
+               "Bütün kenarları aynı sertlikte bırakmak."),
         "en": ("Structure and drawing", "Set the structure, the perspective and the outlines. Plan line quality and edge softness from the start.",
-               "Sort edges into three kinds: hard, soft, lost.", ""),
+               "Sort edges into three kinds: hard, soft, lost.",
+               "Leaving every edge equally hard."),
     }),
     ("p_tone", "TONE", "main", {
         "tr": ("Ton ya da renk planı", "{light_sentence} Ton ya da renk ilişkilerini büyük bloklarla kur; odak noktasında kontrastı en yüksek tut.",
-               "En koyu ve en açık noktayı baştan seç; geri kalan her şey ikisinin arasında kalsın.", ""),
+               "En koyu ve en açık noktayı baştan seç; geri kalan her şey ikisinin arasında kalsın.",
+               "Kontrastı her yerde aynı güçte kullanmak; odak noktası kaybolur."),
         "en": ("Tone or color plan", "{light_sentence} Set tone or color relationships with big blocks; keep the highest contrast at the focal point.",
-               "Pick the darkest and the lightest point at the start; everything else sits between them.", ""),
+               "Pick the darkest and the lightest point at the start; everything else sits between them.",
+               "Using the same contrast everywhere; the focal point gets lost."),
     }),
     ("p_finish", "finish", "none", {
         "tr": ("Rötuş ve karar", "Odak noktasını güçlendir, dikkat dağıtan yerleri sakinleştir ve nerede duracağına karar ver.",
-               "Duracağın yeri önceden belirle; fazla düzeltme çizimi yorar.", ""),
+               "Duracağın yeri önceden belirle; fazla düzeltme çizimi yorar.",
+               "Ne zaman duracağına karar vermeden düzeltmeye devam etmek."),
         "en": ("Refine and decide", "Strengthen the focal point, calm down distracting areas and decide where to stop.",
-               "Decide where to stop in advance; overworking tires a drawing.", ""),
+               "Decide where to stop in advance; overworking tires a drawing.",
+               "Keeping on fixing without deciding when to stop."),
     }),
 ]
 

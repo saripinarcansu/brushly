@@ -1,5 +1,7 @@
 """Adım 5c — Plan kalite karnesi.
 
+sira_dogru: başka nesneye geçerken önceki aşamaya dönmek serbest (5c düzeltmesi).
+
 Kayıtlı planları (JSON) bulur, her birine 14 küçük kontrol uygular, seviye/dil/teknik/kaynak bazında
 özet çıkarır. AI ÇAĞIRMAZ, para harcamaz, saniyeler sürer.
 
@@ -32,6 +34,17 @@ def _first(t: str, n: int = 4) -> str:
     return " ".join((t or "").lower().split()[:n])
 
 
+def _order_ok(steps) -> bool:
+    """Aşamalar büyükten küçüğe ilerlemeli. İSTİSNA: geri dönen adım BAŞKA bir nesneye geçiyorsa serbesttir
+    (ör. yüzün yapısından sonra elin kütlesini kurmak doğru bir öğretimdir)."""
+    for a, b in zip(steps, steps[1:]):
+        if STAGE_RANK[b.step_type] < STAGE_RANK[a.step_type]:
+            new_obj = bool(b.focus_object_ids) and not (set(b.focus_object_ids) & set(a.focus_object_ids))
+            if not new_obj:
+                return False
+    return True
+
+
 def checks(plan: Plan) -> dict[str, bool]:
     s = plan.steps
     n = len(s)
@@ -42,7 +55,7 @@ def checks(plan: Plan) -> dict[str, bool]:
     firsts = [_first(x.instruction) for x in s]
     return {
         "adim_sayisi_araligi": lo <= n <= hi,
-        "sira_dogru": all(a <= b for a, b in zip(ranks, ranks[1:])),
+        "sira_dogru": _order_ok(s),
         "bitis_sonda": ("finish" not in types) or types[-1] == "finish",
         "baslangic_erken": (not s) or ranks[0] <= 2,
         "talimat_uzunlugu": all(5 <= _words(x.instruction) <= 45 for x in s),
