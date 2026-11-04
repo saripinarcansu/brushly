@@ -25,6 +25,8 @@ MIN_FILL, MAX_FILL = 0.15, 0.97   # maske / kutu alanı bu aralıkta değilse so
 EDGE_EPS = 0.012       # fotoğraf kenarına bu kadar yakın noktalar "kadraj kenarı" sayılır
 SIMPLIFY = 0.002       # çizgi sadeleştirme (çevre uzunluğunun oranı)
 MAX_POINTS = 220
+MIN_BOX_AREA = 0.03   # göz/ağız gibi küçük parçalar bir "siluet" değildir; izlenmez
+MIN_COVER_W, MIN_COVER_H = 0.5, 0.3   # çizgi kutunun en az bu kadarını kaplamalı (yoksa leke bulunmuştur)
 
 
 def _rect(bbox, W: int, H: int) -> tuple[int, int, int, int] | None:
@@ -65,6 +67,11 @@ def _open_on_frame(pts: np.ndarray, W: int, H: int) -> np.ndarray | None:
 
 def trace_object(rgb: np.ndarray, bbox) -> list[list[float]] | None:
     """Tek nesnenin dış hattı (0..1 noktalar) ya da güvenilmezse None."""
+    v = [float(x) for x in list(bbox)[:4]]
+    bx0, bx1 = sorted((v[0], v[2]))
+    by0, by1 = sorted((v[1], v[3]))
+    if (bx1 - bx0) * (by1 - by0) < MIN_BOX_AREA:
+        return None
     img = resize_max_side(rgb, WORK_SIDE)
     H, W = img.shape[:2]
     r = _rect(bbox, W, H)
@@ -90,6 +97,9 @@ def trace_object(rgb: np.ndarray, bbox) -> list[list[float]] | None:
     c = cv2.approxPolyDP(c, SIMPLIFY * cv2.arcLength(c, True), True)[:, 0, :]
     line = _open_on_frame(c.astype(np.float32), W, H)
     if line is None or len(line) < 6:
+        return None
+    xs, ys = line[:, 0] / (W - 1), line[:, 1] / (H - 1)
+    if (xs.max() - xs.min()) < MIN_COVER_W * (bx1 - bx0) or (ys.max() - ys.min()) < MIN_COVER_H * (by1 - by0):
         return None
     if len(line) > MAX_POINTS:
         line = line[np.linspace(0, len(line) - 1, MAX_POINTS).astype(int)]

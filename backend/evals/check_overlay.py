@@ -36,6 +36,11 @@ CAT2 = NS(image_type="animal", composition=NS(focal_point=(0.5, 0.5)), lighting=
           objects=[obj(1, "primary", "cat", [.092, .146, .893, 1.0], .9), obj(2, "secondary", "left eye", [.172, .465, .319, .574], .9),
                    obj(3, "secondary", "right eye", [.439, .467, .584, .578], .9), obj(4, "secondary", "nose", [.311, .587, .439, .715], .9),
                    obj(5, "secondary", "ears", [.142, .146, .626, .411], .9), obj(6, "secondary", "whiskers", [.114, .664, .755, .946], .6)])
+# Gerçek 001/003 portrelerine benzer: kişi bütün kareyi kaplıyor; saç büyük ikincil parça
+PERSON = NS(image_type="portrait", composition=NS(focal_point=(0.5, 0.5)), lighting=NS(direction="front"), perspective=NS(),
+            objects=[obj(1, "primary", "person", [0, 0, 1, 1], .9), obj(2, "secondary", "left eye", [.243, .41, .383, .458], .9),
+                     obj(3, "secondary", "right eye", [.584, .414, .706, .456], .9), obj(4, "secondary", "nose", [.396, .447, .57, .627], .9),
+                     obj(5, "secondary", "mouth", [.362, .665, .578, .715], .9), obj(6, "secondary", "hair", [0, 0, 1, .775], .9)])
 
 
 def make_plan(lang, types, ids):
@@ -80,6 +85,8 @@ def check_contour_cv() -> int:
             print("HATA kontur: nokta kenarda değil", x, y, round(d, 2)); fails += 1; break
     if trace_object(rgb, [0.22, 0.2, 0.78, 0.8]) != pts:
         print("HATA kontur belirlenimsiz"); fails += 1
+    if trace_object(rgb, [0.4, 0.4, 0.5, 0.45]) is not None:
+        print("HATA kontur: göz boyunda küçük kutu izlendi"); fails += 1
     flat = np.full((H, W, 3), 200, np.uint8)  # düz görsel: güvenilir kontur yok
     if trace_object(flat, [0.2, 0.2, 0.8, 0.8]) is not None:
         print("HATA kontur: düz görselde çizgi uydurdu"); fails += 1
@@ -89,7 +96,7 @@ def check_contour_cv() -> int:
 def main() -> int:
     fails = 0
     n_items = 0
-    for name, an in (("kedi", CAT), ("sokak", STREET), ("bos", BARE), ("kedi2", CAT2)):
+    for name, an in (("kedi", CAT), ("sokak", STREET), ("bos", BARE), ("kedi2", CAT2), ("kisi", PERSON)):
         for lang in ("tr", "en"):
             for ids in ([[]], [["obj_1"]], [["obj_2"], ["obj_1", "obj_5"], ["obj_99"]], [["obj_2", "obj_3", "obj_4"], ["obj_6"]]):
                 plan = make_plan(lang, ALL, ids)
@@ -120,6 +127,9 @@ def main() -> int:
                         if any(_overlap(r, q) for q in rects):
                             print("HATA çipler üst üste:", tag, so.step_type, ch.text); fails += 1
                         rects.append(r)
+                        if it.kind == "fit_ellipse" and not (it.center[0] - it.radii[0] >= -0.001 and it.center[0] + it.radii[0] <= 1.001):
+                            if name != "sokak":  # sahnede elips kare boyu olabilir
+                                print("HATA elips kareden taşıyor:", tag, so.step_type); fails += 1
                     if len(so.chips) > 4:
                         print("HATA çok çip:", tag, so.step_type); fails += 1
                     if so.step_type == "setup" and so.items:
@@ -166,6 +176,20 @@ def main() -> int:
     tr = next(i for i in p.items if i.kind == "contour_trace")
     assert tr.points == ring
     assert next(i for i in p.items if i.kind == "focus_node").center == [.6, .18]  # başlangıç: en üst nokta
+
+    # 5d (saha testi sonrası): küçük parçalar izlenmez, büyük hedefe alt gölge konmaz, saç ana forma girmez
+    plan = make_plan("tr", ["contour"], [["obj_2", "obj_3", "obj_5"]])
+    assert contour_targets(plan, PERSON) == {}                                     # göz/ağız: siluet değil
+    p = build_overlays(plan, PERSON).steps[0]
+    assert "contour_trace" not in kinds(p) and kinds(p).count("box_handles") == 3
+    p = build_overlays(make_plan("tr", ["value"], [[]]), PERSON).steps[0]
+    assert "shade_hatch" not in kinds(p)                                           # ön ışık + bütün kişi: süvetere gölge yok
+    p = build_overlays(make_plan("tr", ["proportion"], [["obj_2", "obj_3", "obj_4"]]), PERSON).steps[0]
+    e = next(i for i in p.items if i.kind == "fit_ellipse")
+    assert e.center[1] + e.radii[1] < 0.8 and "measure_bracket" not in kinds(p)    # yüz elipsi, saç dahil değil
+    ring = [[.2, .3], [.45, .06], [.62, .02], [.8, .3], [.85, .9], [.15, .9]]      # .62/.02: tepedeki bukle
+    p = build_overlays(make_plan("tr", ["contour"], [["obj_1"]]), BARE, {"obj_1": ring}).steps[0]
+    assert next(i for i in p.items if i.kind == "focus_node").center == [.45, .06]  # kutunun üst ortasına en yakın
 
     fails += check_contour_cv()
     print(f"{n_items} rehber ögesi üretildi, hata: {fails}")

@@ -27,6 +27,9 @@ from app.ai.schemas.overlay import Chip, Item, OverlayPack, StepOverlay
 FULL = [0.0, 0.0, 1.0, 1.0]
 SCENE_LIKE = {"architecture", "landscape", "cityscape", "interior"}  # sahne: ızgara + ufuk
 MIN_CONF = 0.7          # bunun altındaki nesnelerin kutusuna güvenmeyiz
+FEATURE_MAX_AREA = 0.15  # "ana form" kümesine yalnız küçük parçalar girer (göz, burun, kulak; saç/el değil)
+MIN_TRACE_AREA = 0.03    # bundan küçük parçanın (göz, ağız) dış hattı GrabCut ile izlenmez
+SMALL_SHADE_AREA = 0.15  # ön/üst ışıkta alt gölge yalnız küçük parçalara konur (bütün kişiye değil)
 FRONT_LIGHT = ("front", "diffuse", "flat", "ambient", "even", "overcast")
 
 TEXT = {
@@ -37,6 +40,7 @@ TEXT = {
         "horizon": "ufuk çizgisi", "light": "ışık yönü", "light_front": "ışık önden · gölgeler yumuşak",
         "shade": "gölge düşen alan",
         "detail": "buraya odaklan", "texture": "dokuyu burada çalış", "whole": "bütün kare",
+        "parts": "bu parçaların dış hattı",
     },
     "en": {
         "focus": "Focal point", "ratio": "proportion", "edge": "edge", "tone": "tone",
@@ -45,6 +49,7 @@ TEXT = {
         "horizon": "horizon line", "light": "light direction", "light_front": "light from front · soft shadows",
         "shade": "shadow area",
         "detail": "focus here", "texture": "work the texture here", "whole": "whole frame",
+        "parts": "outline these parts",
     },
 }
 
@@ -161,7 +166,7 @@ def _feature_boxes(analysis) -> list[list[float]]:
         if o is p or not _reliable(o) or _g(o, "role") == "primary":
             continue
         b = _box(_g(o, "bbox"))
-        if _inside(_center(b), pb):
+        if _inside(_center(b), pb) and _area(b) <= FEATURE_MAX_AREA:
             out.append(b)
     return out
 
@@ -209,7 +214,7 @@ CHIP_H = 0.07
 
 def _chip_rect(ch: Chip, placement: str) -> list[float]:
     """Etiketin kaplayacağı yaklaşık alan (görsel genişliğine oranla)."""
-    w = 0.022 * len(ch.text) + (0.05 if ch.index else 0.03)
+    w = 0.028 * len(ch.text) + (0.08 if ch.index else 0.05)  # dar (dikey) görsellerde de yetecek kadar cömert
     x, y = ch.anchor
     g = 0.01
     if placement == "above":
@@ -294,8 +299,6 @@ def _proportion(step, analysis, T, lang):
         top, bot = ub[1], ub[3]
     items.append(Item(kind="axis_line", points=[[ax, _c(top - 0.02)], [ax, _c(bot + 0.02)]]))
     chips.append(_chip(T["center"], [ax, _c(top - 0.02)], "right"))
-    if ub[1] >= 0.2 and _area(ub) < 0.9:  # kareye çok yakın kutuda ölçü etiketi taşar ve bir şey söylemez
-        items.append(Item(kind="measure_bracket", bbox=ub, text=f"{round(w * 100)}% × {round(h * 100)}%"))
     return items, chips, None, False
 
 
@@ -355,17 +358,29 @@ def _structure(step, analysis, T, lang):
     return items, chips, None, False
 
 
+def _trace_target(tg):
+    """Dış hattı izlenecek ilk yeterince büyük hedef; yoksa None."""
+    return next((t for t in tg if t[0] is not None and _area(t[2]) >= MIN_TRACE_AREA), None)
+
+
 def _contour(step, analysis, T, lang, contours=None):
     """CV'nin bulduğu gerçek dış hat varsa onu ışıldat; yoksa dikdörtgen 'kontur' çizme (bölge + başlangıç)."""
     tg = _targets(step, analysis)
     if not tg or tg[0][0] is None:
         return [], [], None, False
-    oid, _, b = tg[0]
     dim = _pad(_union([t[2] for t in tg]), 0.04)
+    big = _trace_target(tg)
+    if big is None:
+        # Yalnız küçük parçalar (göz, ağız...): her parçayı yumuşak kutuyla göster, uydurma çizgi yok.
+        items = [Item(kind="box_handles", object_id=oid, bbox=_pad(b, 0.01), emphasis="soft") for oid, _, b in tg]
+        ub = _union([t[2] for t in tg])
+        return items, [_chip(T["parts"], [_center(ub)[0], ub[1]], "above")], dim, False
+    oid, _, b = big
     pts = (contours or {}).get(oid)
     if pts and len(pts) >= 6:
         pts = [[_c(x), _c(y)] for x, y in pts]
-        start = min(pts, key=lambda p: (p[1], p[0]))       # en üst nokta (ör. kulak ucu)
+        top_mid = [_center(b)[0], b[1]]                      # "başın tepesi": kutunun üst ortasına en yakın nokta
+        start = min(pts, key=lambda p: ((p[0] - top_mid[0]) ** 2 + (p[1] - top_mid[1]) ** 2, p[1], p[0]))
         side = max(pts, key=lambda p: p[0])                  # en sağ nokta
         items = [Item(kind="contour_trace", object_id=oid, bbox=b, points=pts, emphasis="focus"),
                  Item(kind="focus_node", object_id=oid, center=start, emphasis="focus")]
@@ -409,6 +424,8 @@ def _value(step, analysis, T, lang):
         chips.append(_chip(T["light"], src, "right" if src[0] < 0.5 else "left"))
     first = None
     for oid, _, b in tg:
+        if shade == "bottom" and _area(b) >= SMALL_SHADE_AREA:
+            continue  # ör. bütün kişinin "alt kısmı" süveter olur: anlamsız, çizme
         cx, cy = _center(b)
         w, h = _size(b)
         if shade == "right":
@@ -420,7 +437,8 @@ def _value(step, analysis, T, lang):
         hb = _box(hb)
         items.append(Item(kind="shade_hatch", object_id=oid, bbox=hb))
         first = first or hb
-    chips.append(_chip(T["shade"], [_center(first)[0], first[3]], "below"))
+    if first:
+        chips.append(_chip(T["shade"], [_center(first)[0], first[3]], "below"))
     return items, chips, None, True
 
 
@@ -437,7 +455,7 @@ def _finish(step, analysis, T, lang):
     items = [Item(kind="corner_marks", bbox=[0.03, 0.03, 0.97, 0.97])]
     chips = []
     names = [T["ratio"], T["edge"], T["tone"]]
-    for i, x in enumerate((0.3, 0.5, 0.7)):
+    for i, x in enumerate((0.22, 0.5, 0.78)):
         c = [x, 0.9]
         items.append(Item(kind="check_nodes", center=c, text=str(i + 1)))
         chips.append(_chip(names[i], c, "above", _idx(i + 1)))
@@ -461,9 +479,9 @@ def contour_targets(plan, analysis) -> dict[str, list[float]]:
     for s in plan.steps:
         if s.step_type != "contour":
             continue
-        tg = _targets(s, analysis)
-        if tg and tg[0][0] is not None:
-            out[tg[0][0]] = tg[0][2]
+        big = _trace_target(_targets(s, analysis))
+        if big is not None:
+            out[big[0]] = big[2]
     return out
 
 
