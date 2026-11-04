@@ -2,19 +2,27 @@
 
 Çalıştır (backend klasöründen):  python -m evals.check_overlay
 Beklenen son satır:  TAMAM
+
+5d eklemeleri: güvenilmez kutu, çok parçalı yapı, ön ışık, etiket çakışması, kontur noktaları
+ve app.vision.contour (sentetik bir şeklin dış hattını gerçekten buluyor mu).
 """
-import json
 import sys
 from types import SimpleNamespace as NS
 
+import numpy as np
+
 from app.ai.overlay import build_overlays
+from app.ai.overlay.builder import _chip_rect, _in_frame, _overlap, contour_targets
 from app.ai.overlay.labels import localize_label
 from app.ai.schemas.overlay import OverlayPack
 from app.ai.schemas.plan import DEFAULT_LAYER, Plan, Step
 
 
-def obj(i, role, label, bbox):
-    return NS(id=f"obj_{i}", role=role, label=label, bbox=bbox)
+def obj(i, role, label, bbox, confidence=None):
+    o = NS(id=f"obj_{i}", role=role, label=label, bbox=bbox)
+    if confidence is not None:
+        o.confidence = confidence
+    return o
 
 
 CAT = NS(image_type="animal", composition=NS(focal_point=(0.4, 0.35)), lighting=NS(direction="soft from the left"),
@@ -23,6 +31,11 @@ STREET = NS(image_type="architecture", composition=NS(focal_point=(0.5, 0.5)), l
             perspective=NS(horizon_y=0.45), objects=[obj(1, "primary", "street", [0, 0, 1, 1]), obj(2, "secondary", "left building facade", [0, 0, .4, 1]),
             obj(3, "secondary", "right building facade", [.6, 0, 1, 1]), obj(5, "secondary", "hanging lantern", [.2, .2, .3, .4])])
 BARE = NS(image_type="plant", objects=[obj(1, "primary", "weird thing", [.2, .2, .8, .9])])  # kompozisyon/ışık yok
+# Gerçek kedi analizine (006) benzer: önden ışık, iki göz + burun, güveni düşük bıyık
+CAT2 = NS(image_type="animal", composition=NS(focal_point=(0.5, 0.5)), lighting=NS(direction="front"), perspective=NS(),
+          objects=[obj(1, "primary", "cat", [.092, .146, .893, 1.0], .9), obj(2, "secondary", "left eye", [.172, .465, .319, .574], .9),
+                   obj(3, "secondary", "right eye", [.439, .467, .584, .578], .9), obj(4, "secondary", "nose", [.311, .587, .439, .715], .9),
+                   obj(5, "secondary", "ears", [.142, .146, .626, .411], .9), obj(6, "secondary", "whiskers", [.114, .664, .755, .946], .6)])
 
 
 def make_plan(lang, types, ids):
@@ -45,12 +58,40 @@ def walk_numbers(x):
             yield from walk_numbers(v)
 
 
+def kinds(step):
+    return [i.kind for i in step.items]
+
+
+def check_contour_cv() -> int:
+    """Sentetik görsel: açık zemin üstünde koyu elips. Kontur elipsin kenarında olmalı."""
+    from app.vision.contour import trace_object
+    fails = 0
+    H, W = 400, 300
+    yy, xx = np.mgrid[0:H, 0:W]
+    inside = ((xx - 150) / 90.0) ** 2 + ((yy - 200) / 130.0) ** 2 <= 1.0
+    rgb = np.full((H, W, 3), 225, np.uint8)
+    rgb[inside] = (70, 55, 40)
+    pts = trace_object(rgb, [0.22, 0.2, 0.78, 0.8])
+    if not pts or len(pts) < 8:
+        print("HATA kontur: elips bulunamadı", pts); return 1
+    for x, y in pts:  # her nokta elipsin kenarına yakın olmalı (normalize uzaklık ~1)
+        d = ((x * (W - 1) - 150) / 90.0) ** 2 + ((y * (H - 1) - 200) / 130.0) ** 2
+        if not (0.8 <= d <= 1.25):
+            print("HATA kontur: nokta kenarda değil", x, y, round(d, 2)); fails += 1; break
+    if trace_object(rgb, [0.22, 0.2, 0.78, 0.8]) != pts:
+        print("HATA kontur belirlenimsiz"); fails += 1
+    flat = np.full((H, W, 3), 200, np.uint8)  # düz görsel: güvenilir kontur yok
+    if trace_object(flat, [0.2, 0.2, 0.8, 0.8]) is not None:
+        print("HATA kontur: düz görselde çizgi uydurdu"); fails += 1
+    return fails
+
+
 def main() -> int:
     fails = 0
     n_items = 0
-    for name, an in (("kedi", CAT), ("sokak", STREET), ("bos", BARE)):
+    for name, an in (("kedi", CAT), ("sokak", STREET), ("bos", BARE), ("kedi2", CAT2)):
         for lang in ("tr", "en"):
-            for ids in ([[]], [["obj_1"]], [["obj_2"], ["obj_1", "obj_5"], ["obj_99"]]):
+            for ids in ([[]], [["obj_1"]], [["obj_2"], ["obj_1", "obj_5"], ["obj_99"]], [["obj_2", "obj_3", "obj_4"], ["obj_6"]]):
                 plan = make_plan(lang, ALL, ids)
                 pack = build_overlays(plan, an)
                 again = build_overlays(plan, an)
@@ -67,9 +108,18 @@ def main() -> int:
                                 print("HATA aralık dışı:", tag, so.step_type, it.kind, v); fails += 1
                         if it.bbox and not (it.bbox[0] <= it.bbox[2] and it.bbox[1] <= it.bbox[3]):
                             print("HATA kutu ters:", tag, it.kind); fails += 1
+                        if it.kind == "contour_trace" and not it.points:
+                            print("HATA noktasız kontur (dikdörtgen çizilir):", tag); fails += 1
+                    rects = []
                     for ch in so.chips:
                         if not all(0.0 <= v <= 1.0 for v in ch.anchor) or not ch.text.strip():
                             print("HATA çip:", tag, so.step_type, ch); fails += 1
+                        r = _chip_rect(ch, ch.placement)
+                        if not _in_frame(r):
+                            print("HATA çip kareden taşıyor:", tag, so.step_type, ch.text); fails += 1
+                        if any(_overlap(r, q) for q in rects):
+                            print("HATA çipler üst üste:", tag, so.step_type, ch.text); fails += 1
+                        rects.append(r)
                     if len(so.chips) > 4:
                         print("HATA çok çip:", tag, so.step_type); fails += 1
                     if so.step_type == "setup" and so.items:
@@ -80,7 +130,7 @@ def main() -> int:
                         print("HATA finish kontrol noktası yok:", tag); fails += 1
                 OverlayPack.model_validate_json(pack.model_dump_json())  # gidiş-dönüş
 
-    # kurallı örnekler
+    # kurallı örnekler (5b)
     p = build_overlays(make_plan("tr", ["block_in"], [["obj_2"]]), CAT).steps[0]
     assert p.chips[0].text == "sol göz", p.chips[0].text
     p = build_overlays(make_plan("tr", ["value"], [["obj_1"]]), CAT).steps[0]
@@ -96,6 +146,28 @@ def main() -> int:
     assert localize_label("left eye", "tr") == "sol göz"
     assert localize_label("mysterious gizmo", "tr") == "mysterious gizmo"          # bilinmeyen: aynen kalır
     assert localize_label("left eye", "en") == "left eye"
+
+    # kurallı örnekler (5d)
+    p = build_overlays(make_plan("tr", ["detail"], [["obj_6"]]), CAT2).steps[0]
+    assert not p.items and not p.chips and p.dim_outside is None                   # güvenilmez kutu: konum yok
+    p = build_overlays(make_plan("tr", ["structure"], [["obj_2", "obj_3", "obj_4"]]), CAT2).steps[0]
+    assert kinds(p).count("box_handles") == 3 and "fit_ellipse" not in kinds(p)    # üç parça, gövde elipsi yok
+    assert sum(1 for i in p.items if i.kind == "axis_line") == 2                   # dikey eksen + hiza çizgisi
+    p = build_overlays(make_plan("tr", ["value"], [["obj_2", "obj_3", "obj_4"]]), CAT2).steps[0]
+    assert "light_arrow" not in kinds(p) and kinds(p).count("shade_hatch") == 3    # ön ışık: ok yok, 3 gölge
+    p = build_overlays(make_plan("tr", ["proportion"], [["obj_1"]]), CAT2).steps[0]
+    assert "grid_thirds" not in kinds(p) and "axis_line" in kinds(p)               # özne: ızgara değil eksen
+    plan = make_plan("tr", ["contour"], [["obj_1", "obj_5"]])
+    assert contour_targets(plan, CAT2) == {"obj_1": [0.092, 0.146, 0.893, 1.0]}
+    p = build_overlays(plan, CAT2).steps[0]
+    assert "contour_trace" not in kinds(p)                                         # nokta yoksa dikdörtgen yok
+    ring = [[.3, .2], [.6, .18], [.8, .5], [.7, .95], [.3, .95], [.15, .5]]
+    p = build_overlays(plan, CAT2, {"obj_1": ring}).steps[0]
+    tr = next(i for i in p.items if i.kind == "contour_trace")
+    assert tr.points == ring
+    assert next(i for i in p.items if i.kind == "focus_node").center == [.6, .18]  # başlangıç: en üst nokta
+
+    fails += check_contour_cv()
     print(f"{n_items} rehber ögesi üretildi, hata: {fails}")
     print("TAMAM" if fails == 0 else "BAŞARISIZ")
     return 1 if fails else 0

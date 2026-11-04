@@ -5,6 +5,9 @@ Hazır plan + analiz ile:
 Hiçbir dosya olmadan (sahte örnek):
   python -m evals.overlay_preview --demo
 Çıktı: outputs/overlay_preview/<ad>.html  ve  <ad>.overlay.json
+
+5d-2: kontur adımı için görüntü işleme (app.vision.contour) nesnenin gerçek dış hattını bulur;
+--no-contour ile kapatılabilir (karşılaştırma için).
 """
 from __future__ import annotations
 
@@ -18,6 +21,7 @@ from pathlib import Path
 from types import SimpleNamespace as NS
 
 from app.ai.overlay import build_overlays
+from app.ai.overlay.builder import contour_targets
 from app.ai.schemas.plan import DEFAULT_LAYER, Plan, Step
 
 INK, IVORY = "rgba(38,30,96,.62)", "#FFF6E6"
@@ -87,13 +91,18 @@ def _svg_for(step, W: float, H: float) -> tuple[str, str]:
             cx, cy = it.center; rx, ry = it.radii
             d = f"M{X(cx-rx)} {Y(cy)} H{X(cx+rx)} M{X(cx)} {Y(cy-ry)} V{Y(cy+ry)}"
             out.append(_both(f'<path class="CLS" d="{d}"/>', cls))
+        elif k == "contour_trace" and it.points:
+            # 5d-2: görüntü işlemenin bulduğu gerçek dış hat (açık çizgi)
+            d = "M" + " L".join(f"{X(x)} {Y(y)}" for x, y in it.points)
+            out.append(_both(f'<path class="CLS" d="{d}" pathLength="1000"/>'))
+            out.append(f'<path class="sheen" d="{d}" pathLength="1000"/>')
         elif k in ("box_handles", "contour_trace", "measure_bracket", "shade_hatch", "corner_marks"):
             x0, y0, x1, y1 = it.bbox
             if k == "box_handles":
                 out.append(_both(f'<rect class="CLS" x="{X(x0)}" y="{Y(y0)}" width="{X(x1-x0)}" height="{Y(y1-y0)}" rx="6"/>', cls))
                 for hx, hy in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)):
                     out.append(f'<rect class="fill" x="{X(hx)-hs/2}" y="{Y(hy)-hs/2}" width="{hs}" height="{hs}"/>')
-            elif k == "contour_trace":
+            elif k == "contour_trace":  # eski (noktasız) biçim: yalnız geriye uyumluluk için
                 r = f'<rect class="CLS" x="{X(x0)}" y="{Y(y0)}" width="{X(x1-x0)}" height="{Y(y1-y0)}" rx="14" pathLength="1000"/>'
                 out.append(_both(r, "dsh soft"))
                 out.append(f'<rect class="sheen" x="{X(x0)}" y="{Y(y0)}" width="{X(x1-x0)}" height="{Y(y1-y0)}" rx="14" pathLength="1000"/>')
@@ -120,7 +129,7 @@ def _svg_for(step, W: float, H: float) -> tuple[str, str]:
             (a, b), (c, d_) = it.points
             out.append(_both(f'<path class="CLS" d="M{X(a)} {Y(b)} L{X(c)} {Y(d_)}"/>'))
             import math
-            ang = math.atan2(Y(d_) - Y(b), X(c) - X(a)); ang = math.atan2(Y(d_) - Y(b), X(c) - X(a))
+            ang = math.atan2(Y(d_) - Y(b), X(c) - X(a))
             px, py = X(c), Y(d_); s = 26
             pts = [(px, py), (px - s * math.cos(ang - .45), py - s * math.sin(ang - .45)), (px - s * math.cos(ang + .45), py - s * math.sin(ang + .45))]
             out.append('<polygon class="fill" points="' + " ".join(f"{p[0]:.1f},{p[1]:.1f}" for p in pts) + '"/>')
@@ -190,7 +199,6 @@ def _demo():
 
 def _load_wrapped(path: str, key: str) -> dict:
     """Duz JSON ya da kayit zarfi ({"meta":..., key: {...}}) okur; icteki nesneyi dondurur."""
-    import json
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     if isinstance(data, dict) and "meta" in data and key in data:
         inner = data[key]
@@ -199,10 +207,12 @@ def _load_wrapped(path: str, key: str) -> dict:
         return inner
     return data
 
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--plan"); ap.add_argument("--analysis"); ap.add_argument("--image")
     ap.add_argument("--demo", action="store_true"); ap.add_argument("--out", default="outputs/overlay_preview")
+    ap.add_argument("--no-contour", action="store_true", help="görüntü işleme konturunu kapat")
     a = ap.parse_args()
     if a.demo:
         plan, analysis, img_bytes, name = _demo()
@@ -213,9 +223,15 @@ def main() -> int:
         plan = Plan.model_validate(_load_wrapped(a.plan, "plan"))
         analysis = Analysis.model_validate(_load_wrapped(a.analysis, "analysis"))
         img_bytes = Path(a.image).read_bytes(); name = Path(a.plan).stem
-    from PIL import Image
-    w, h = Image.open(io.BytesIO(img_bytes)).size
-    pack = build_overlays(plan, analysis)
+    from app.vision.preprocess import load_image
+    rgb = load_image(io.BytesIO(img_bytes))  # EXIF yönü düzeltilmiş (tarayıcı da öyle gösterir)
+    h, w = rgb.shape[:2]
+    contours = {}
+    if not a.no_contour:
+        from app.vision.contour import trace_objects
+        contours = trace_objects(rgb, contour_targets(plan, analysis))
+        print(f"Kontur: {len(contours)} nesne izlendi " + (str(sorted(contours)) if contours else "(güvenilir kontur yok)"))
+    pack = build_overlays(plan, analysis, contours)
     W = 1000.0; H = round(W * h / w, 1)
     uri = "data:image/jpeg;base64," + base64.b64encode(img_bytes).decode()
     cards = "\n".join(_card(so, ps, uri, W, H, w / h) for so, ps in zip(pack.steps, plan.steps))

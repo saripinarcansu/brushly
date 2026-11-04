@@ -1,0 +1,107 @@
+"""Nesne dış hattı (kontur) noktaları: fotoğraf + yapay zekânın kutusu -> 0..1 nokta listesi.
+
+İlke: "LLM önerir, CV doğrular." Kutu yalnızca İPUCUDUR. Kenarı GrabCut, fotoğrafın
+pikselleri (renk/ton farkı) üzerinden bulur. Sonuç güvenilmezse None döner ve rehber
+kontur çizmez (yanlış göstermektense hiç gösterme).
+
+Kullanım:
+    from app.vision.contour import trace_objects
+    contours = trace_objects(rgb, {"obj_1": [x0, y0, x1, y1]})   # -> {"obj_1": [[x, y], ...]}
+
+Dönen çizgi AÇIKTIR: fotoğrafın kenarına denk gelen parçalar (ör. kadrajdan taşan gövde)
+çizilmez; yalnız gerçekten görülen dış hat kalır. Aynı girdi her zaman aynı çıktıyı verir.
+"""
+from __future__ import annotations
+
+import cv2
+import numpy as np
+
+from .preprocess import resize_max_side
+
+WORK_SIDE = 512        # hız için küçültülmüş çalışma boyu (piksel)
+BOX_PAD = 0.05         # kutuyu her yönden bu kadar büyüt: model kutuları sıkça kulak ucu vb. keser
+ITERATIONS = 6         # GrabCut tur sayısı
+MIN_FILL, MAX_FILL = 0.15, 0.97   # maske / kutu alanı bu aralıkta değilse sonuç güvenilmez
+EDGE_EPS = 0.012       # fotoğraf kenarına bu kadar yakın noktalar "kadraj kenarı" sayılır
+SIMPLIFY = 0.002       # çizgi sadeleştirme (çevre uzunluğunun oranı)
+MAX_POINTS = 220
+
+
+def _rect(bbox, W: int, H: int) -> tuple[int, int, int, int] | None:
+    x0, y0, x1, y1 = [float(v) for v in list(bbox)[:4]]
+    x0, x1 = sorted((x0, x1))
+    y0, y1 = sorted((y0, y1))
+    x0, y0 = max(0.0, x0 - BOX_PAD), max(0.0, y0 - BOX_PAD)
+    x1, y1 = min(1.0, x1 + BOX_PAD), min(1.0, y1 + BOX_PAD)
+    px0, py0 = max(1, int(round(x0 * W))), max(1, int(round(y0 * H)))
+    px1, py1 = min(W - 1, int(round(x1 * W))), min(H - 1, int(round(y1 * H)))
+    if px1 - px0 < 8 or py1 - py0 < 8:
+        return None
+    return px0, py0, px1 - px0, py1 - py0
+
+
+def _open_on_frame(pts: np.ndarray, W: int, H: int) -> np.ndarray | None:
+    """Kapalı konturdan kadraj kenarındaki parçaları atar; en uzun görünür parçayı döndürür."""
+    ex, ey = EDGE_EPS * W, EDGE_EPS * H
+    on_edge = (pts[:, 0] <= ex) | (pts[:, 0] >= W - 1 - ex) | (pts[:, 1] <= ey) | (pts[:, 1] >= H - 1 - ey)
+    if not on_edge.any():
+        return np.vstack([pts, pts[:1]])  # tamamen görünür: kapalı halka
+    if on_edge.all():
+        return None
+    k = int(np.argmax(on_edge))           # bir kenar noktasından başla ki parçalar bölünmesin
+    pts, on_edge = np.roll(pts, -k, axis=0), np.roll(on_edge, -k)
+    runs, cur = [], []
+    for p, e in zip(pts, on_edge):
+        if e:
+            if cur:
+                runs.append(cur); cur = []
+        else:
+            cur.append(p)
+    if cur:
+        runs.append(cur)
+    best = max(runs, key=lambda r: cv2.arcLength(np.array(r, np.float32), False))
+    return np.array(best)
+
+
+def trace_object(rgb: np.ndarray, bbox) -> list[list[float]] | None:
+    """Tek nesnenin dış hattı (0..1 noktalar) ya da güvenilmezse None."""
+    img = resize_max_side(rgb, WORK_SIDE)
+    H, W = img.shape[:2]
+    r = _rect(bbox, W, H)
+    if r is None:
+        return None
+    mask = np.zeros((H, W), np.uint8)
+    bg, fg = np.zeros((1, 65), np.float64), np.zeros((1, 65), np.float64)
+    cv2.setRNGSeed(0)  # belirlenimli sonuç
+    try:
+        cv2.grabCut(np.ascontiguousarray(img), mask, r, bg, fg, ITERATIONS, cv2.GC_INIT_WITH_RECT)
+    except cv2.error:
+        return None
+    m = np.where((mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD), 255, 0).astype(np.uint8)
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+    cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    if not cs:
+        return None
+    c = max(cs, key=cv2.contourArea)
+    fill = cv2.contourArea(c) / float(r[2] * r[3])
+    if not (MIN_FILL <= fill <= MAX_FILL):
+        return None
+    c = cv2.approxPolyDP(c, SIMPLIFY * cv2.arcLength(c, True), True)[:, 0, :]
+    line = _open_on_frame(c.astype(np.float32), W, H)
+    if line is None or len(line) < 6:
+        return None
+    if len(line) > MAX_POINTS:
+        line = line[np.linspace(0, len(line) - 1, MAX_POINTS).astype(int)]
+    return [[round(min(1.0, max(0.0, float(x) / (W - 1))), 4), round(min(1.0, max(0.0, float(y) / (H - 1))), 4)]
+            for x, y in line]
+
+
+def trace_objects(rgb: np.ndarray, boxes: dict[str, list[float]]) -> dict[str, list[list[float]]]:
+    """{nesne_id: kutu} -> {nesne_id: noktalar}. Güvenilmez sonuçlar sözlüğe girmez."""
+    out = {}
+    for oid, bbox in boxes.items():
+        pts = trace_object(rgb, bbox)
+        if pts:
+            out[oid] = pts
+    return out

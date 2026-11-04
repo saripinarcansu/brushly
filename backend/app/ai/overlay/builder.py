@@ -4,7 +4,17 @@
 adım türünden (StepType), odak nesnelerinin kutularından ve ışık yönünden geometri türetir.
 Aynı girdi her zaman aynı çıktıyı verir (rastlantı yok), bu yüzden testi kolaydır.
 
-Analiz nesnesine "duck typing" ile bakar: objects[].id/role/label/bbox, image_type,
+5d-1 kuralları (gerçek veri denemesinden sonra):
+- Güveni düşük nesne (confidence < MIN_CONF) için konum çizilmez: yanlış göstermektense hiç gösterme.
+- Bir adımın birden çok odak nesnesi varsa hepsi kullanılır (yalnız ilki değil).
+- Özne (subject) görsellerinde üçte bir ızgarası yerine orta eksen + ana form çizilir.
+- Ön/yumuşak ışıkta ok çizilmez; gölge her odak nesnesinin alt kısmına konur.
+- Kontur için gerçek kenar noktaları yokken dikdörtgen "kontur" çizilmez.
+  5d-2: noktalar app.vision.contour'dan gelir: contours = trace_objects(rgb, contour_targets(plan, analysis))
+  ve build_overlays(plan, analysis, contours) ile verilir. Bu dosya fotoğrafa hiç dokunmaz.
+- Etiketler kenardan taşmaz, birbirinin üstüne binmez (_tidy_chips).
+
+Analiz nesnesine "duck typing" ile bakar: objects[].id/role/label/bbox/confidence, image_type,
 composition.focal_point, lighting.direction, perspective.horizon_y (varsa).
 """
 from __future__ import annotations
@@ -15,19 +25,25 @@ from app.ai.overlay.labels import localize_label
 from app.ai.schemas.overlay import Chip, Item, OverlayPack, StepOverlay
 
 FULL = [0.0, 0.0, 1.0, 1.0]
-SCENE_LIKE = {"architecture", "landscape", "cityscape", "interior"}  # iç elips çizilmez
+SCENE_LIKE = {"architecture", "landscape", "cityscape", "interior"}  # sahne: ızgara + ufuk
+MIN_CONF = 0.7          # bunun altındaki nesnelerin kutusuna güvenmeyiz
+FRONT_LIGHT = ("front", "diffuse", "flat", "ambient", "even", "overcast")
 
 TEXT = {
     "tr": {
         "focus": "Odak noktası", "ratio": "oran", "edge": "kenar", "tone": "ton",
         "start": "buradan başla", "one_line": "tek akıcı çizgi", "axis": "dikey eksen",
-        "horizon": "ufuk çizgisi", "light": "ışık yönü", "shade": "gölge düşen alan",
+        "center": "orta çizgi", "main": "ana form", "align": "hiza çizgisi",
+        "horizon": "ufuk çizgisi", "light": "ışık yönü", "light_front": "ışık önden · gölgeler yumuşak",
+        "shade": "gölge düşen alan",
         "detail": "buraya odaklan", "texture": "dokuyu burada çalış", "whole": "bütün kare",
     },
     "en": {
         "focus": "Focal point", "ratio": "proportion", "edge": "edge", "tone": "tone",
         "start": "start here", "one_line": "one flowing line", "axis": "vertical axis",
-        "horizon": "horizon line", "light": "light direction", "shade": "shadow area",
+        "center": "center line", "main": "main form", "align": "alignment line",
+        "horizon": "horizon line", "light": "light direction", "light_front": "light from front · soft shadows",
+        "shade": "shadow area",
         "detail": "focus here", "texture": "work the texture here", "whole": "whole frame",
     },
 }
@@ -67,6 +83,16 @@ def _area(b: list[float]) -> float:
     return w * h
 
 
+def _inside(p: list[float], b: list[float]) -> bool:
+    return b[0] <= p[0] <= b[2] and b[1] <= p[1] <= b[3]
+
+
+def _median(v: list[float]) -> float:
+    s = sorted(v)
+    n = len(s)
+    return s[n // 2] if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2
+
+
 def _g(obj: Any, name: str, default=None):
     return getattr(obj, name, default) if obj is not None else default
 
@@ -80,23 +106,64 @@ def _objects(analysis) -> list:
     return list(_g(analysis, "objects", []) or [])
 
 
+def _reliable(o) -> bool:
+    conf = _g(o, "confidence", None)
+    return conf is None or float(conf) >= MIN_CONF
+
+
+def _is_scene(analysis) -> bool:
+    return _enum(_g(analysis, "image_type")) in SCENE_LIKE
+
+
 def _targets(step, analysis) -> list[tuple[str | None, str, list[float]]]:
-    """(id, ad, kutu) listesi, en çok 3. Odak yoksa baskın nesne; o da bütün kareyse bütün kare."""
+    """(id, ad, kutu) listesi, en çok 3.
+
+    - Odak nesneleri varsa yalnız güvenilir olanlar döner. Hepsi güvenilmezse BOŞ liste döner
+      (adım konum göstermez; yanlış yere işaret etmektense hiç işaret etme).
+    - Odak yoksa baskın nesne; o da bütün kareyi kaplıyorsa bütün kare.
+    """
     objs = {_g(o, "id"): o for o in _objects(analysis)}
+    ids = list(_g(step, "focus_object_ids", []) or [])
     found = []
-    for oid in _g(step, "focus_object_ids", []) or []:
+    for oid in ids:
         o = objs.get(oid)
-        if o is not None:
+        if o is not None and _reliable(o):
             found.append((oid, _g(o, "label", ""), _box(_g(o, "bbox"))))
     if found:
         return found[:3]
-    prim = [o for o in objs.values() if _g(o, "role") == "primary"] or list(objs.values())
+    if any(oid in objs for oid in ids):
+        return []  # odak verilmiş ama kutularına güvenilmiyor
+    prim = [o for o in objs.values() if _g(o, "role") == "primary" and _reliable(o)] \
+        or [o for o in objs.values() if _reliable(o)]
     if prim:
         o = prim[0]
         b = _box(_g(o, "bbox"))
         if _area(b) <= 0.85:
             return [(_g(o, "id"), _g(o, "label", ""), b)]
     return [(None, "", list(FULL))]
+
+
+def _primary(analysis):
+    for o in _objects(analysis):
+        if _g(o, "role") == "primary" and _reliable(o):
+            return o
+    return None
+
+
+def _feature_boxes(analysis) -> list[list[float]]:
+    """Ana nesnenin içinde merkezi olan güvenilir ikincil nesnelerin kutuları (göz, burun, kulak...)."""
+    p = _primary(analysis)
+    if p is None:
+        return []
+    pb = _box(_g(p, "bbox"))
+    out = []
+    for o in _objects(analysis):
+        if o is p or not _reliable(o) or _g(o, "role") == "primary":
+            continue
+        b = _box(_g(o, "bbox"))
+        if _inside(_center(b), pb):
+            out.append(b)
+    return out
 
 
 def _focal(analysis) -> list[float]:
@@ -107,26 +174,25 @@ def _focal(analysis) -> list[float]:
         return [0.5, 0.5]
 
 
-def _nearest_third(p: list[float]) -> list[float]:
+def _snap_third(p: list[float], tol: float = 0.08) -> list[float]:
+    """Odak noktası bir üçte bir kesişimine yakınsa ona yapıştır; değilse olduğu gibi bırak."""
     pts = [[x, y] for x in (1 / 3, 2 / 3) for y in (1 / 3, 2 / 3)]
     best = min(pts, key=lambda q: (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2)
-    return [_c(best[0]), _c(best[1])]
+    if abs(best[0] - p[0]) <= tol and abs(best[1] - p[1]) <= tol:
+        return [_c(best[0]), _c(best[1])]
+    return [_c(p[0]), _c(p[1])]
 
 
-def _light_source(analysis) -> tuple[list[float], str]:
-    """Işık kaynağı konumu ve gölgenin düştüğü taraf ('left'|'right'|'bottom')."""
+def _light(analysis) -> tuple[str, list[float], str]:
+    """(tür, kaynak konumu, gölge tarafı). tür: 'side' | 'top' | 'front'. taraf: 'left'|'right'|'bottom'."""
     d = str(_g(_g(analysis, "lighting"), "direction", "") or "").lower()
-    x, y = 0.12, 0.12  # bilinmiyorsa sol üst
     if "right" in d:
-        x = 0.88
-    elif "left" in d:
-        x = 0.12
-    elif any(k in d for k in ("front", "back", "top", "above", "overhead", "diffuse", "flat")):
-        x = 0.5
-    if any(k in d for k in ("low", "side", "horizontal")) and ("left" in d or "right" in d):
-        y = 0.3
-    shade = "right" if x < 0.4 else "left" if x > 0.6 else "bottom"
-    return [x, y], shade
+        return "side", [0.88, 0.3 if any(k in d for k in ("low", "side", "horizontal")) else 0.12], "left"
+    if "left" in d:
+        return "side", [0.12, 0.3 if any(k in d for k in ("low", "side", "horizontal")) else 0.12], "right"
+    if any(k in d for k in FRONT_LIGHT):
+        return "front", [0.5, 0.06], "bottom"
+    return "top", [0.5, 0.08], "bottom"
 
 
 def _chip(text, anchor, placement="above", index=None) -> Chip:
@@ -137,36 +203,110 @@ def _idx(i: int) -> str:
     return f"{i:02d}"
 
 
+# ---------------- etiket yerleşimi ----------------
+CHIP_H = 0.07
+
+
+def _chip_rect(ch: Chip, placement: str) -> list[float]:
+    """Etiketin kaplayacağı yaklaşık alan (görsel genişliğine oranla)."""
+    w = 0.022 * len(ch.text) + (0.05 if ch.index else 0.03)
+    x, y = ch.anchor
+    g = 0.01
+    if placement == "above":
+        return [x - w / 2, y - CHIP_H - g, x + w / 2, y - g]
+    if placement == "below":
+        return [x - w / 2, y + g, x + w / 2, y + CHIP_H + g]
+    if placement == "right":
+        return [x + g, y - CHIP_H / 2, x + w + g, y + CHIP_H / 2]
+    return [x - w - g, y - CHIP_H / 2, x - g, y + CHIP_H / 2]  # left
+
+
+def _overlap(a: list[float], b: list[float]) -> bool:
+    return not (a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1])
+
+
+def _in_frame(r: list[float]) -> bool:
+    return r[0] >= 0 and r[1] >= 0 and r[2] <= 1 and r[3] <= 1
+
+
+def _nudge(ch: Chip, placement: str) -> Chip:
+    """Etiket kareden taşıyorsa çapasını içeri kaydırır (uzun yazılı, kenardaki etiketler için)."""
+    r = _chip_rect(ch, placement)
+    dx = -r[0] if r[0] < 0 else (1 - r[2] if r[2] > 1 else 0.0)
+    dy = -r[1] if r[1] < 0 else (1 - r[3] if r[3] > 1 else 0.0)
+    if not dx and not dy:
+        return ch.model_copy(update={"placement": placement})
+    a = [_c(ch.anchor[0] + dx), _c(ch.anchor[1] + dy)]
+    return ch.model_copy(update={"placement": placement, "anchor": a})
+
+
+def _tidy_chips(chips: list[Chip]) -> list[Chip]:
+    """Etiketleri kareden taşırmadan ve üst üste bindirmeden yerleştirir (sıra korunur, ilk gelen önceliklidir)."""
+    placed: list[list[float]] = []
+    out = []
+    for ch in chips:
+        order = [ch.placement] + [p for p in ("above", "below", "right", "left") if p != ch.placement]
+        cands = [ch.model_copy(update={"placement": p}) for p in order if _in_frame(_chip_rect(ch, p))]
+        cands += [_nudge(ch, p) for p in order]  # sığmayanlar: içeri kaydırılmış halleri
+        for k in (1, 2, 3):  # hâlâ çakışıyorsa: bir alt sıraya in (yığın)
+            low = ch.model_copy(update={"anchor": [ch.anchor[0], _c(ch.anchor[1] + k * (CHIP_H + 0.01))]})
+            cands += [_nudge(low, "below"), _nudge(low, "above")]
+        pick = next((c for c in cands if _in_frame(_chip_rect(c, c.placement))
+                     and not any(_overlap(_chip_rect(c, c.placement), q) for q in placed)), None)
+        if pick is None:  # hiçbiri uymadı: en azından kareden taşmasın
+            pick = next((c for c in cands if _in_frame(_chip_rect(c, c.placement))), cands[-1])
+        placed.append(_chip_rect(pick, pick.placement))
+        out.append(pick)
+    return out
+
+
 # ---------------- adım türü -> geometri ----------------
 def _proportion(step, analysis, T, lang):
     tg = _targets(step, analysis)
+    if not tg:
+        return [], [], None, False
     ub = _union([t[2] for t in tg])
     w, h = _size(ub)
-    items = [
-        Item(kind="grid_thirds", bbox=list(FULL), emphasis="soft"),
-        Item(kind="center_cross", center=_center(ub), radii=[0.04, 0.04], style="dashed", emphasis="soft"),
-    ]
-    if _area(ub) < 0.9:
+    if _is_scene(analysis):
+        items = [Item(kind="grid_thirds", bbox=list(FULL), emphasis="soft")]
+        node = _snap_third(_focal(analysis))
+        items.append(Item(kind="focus_node", center=node, emphasis="focus"))
+        chips = [_chip(T["focus"], node, "above" if node[1] > 0.5 else "below", _idx(1))]
+        hy = _g(_g(analysis, "perspective"), "horizon_y", None)
+        if isinstance(hy, (int, float)) and 0 <= hy <= 1:
+            items.append(Item(kind="horizon_line", style="dashed", points=[[0.02, _c(hy)], [0.98, _c(hy)]]))
+            chips.append(_chip(T["horizon"], [0.98, hy], "left"))
+        return items, chips, None, False
+
+    # Özne: ana formu (ikincil parçaların kümesi) ve orta ekseni göster.
+    items, chips = [], []
+    feats = _feature_boxes(analysis)
+    if len(feats) >= 2:
+        fb = _pad(_union(feats), 0.02)
+        ax = _c(_median([_center(b)[0] for b in feats]))
+        fc = _center(fb)
+        fw, fh = _size(fb)
+        items.append(Item(kind="fit_ellipse", center=[ax, fc[1]], radii=[_c(fw / 2), _c(fh / 2)], style="dashed"))
+        top, bot = fb[1], fb[3]
+        chips.append(_chip(T["main"], [_c(ax - fw / 2), fc[1]], "left", _idx(1)))
+    else:
+        ax = _center(ub)[0]
+        top, bot = ub[1], ub[3]
+    items.append(Item(kind="axis_line", points=[[ax, _c(top - 0.02)], [ax, _c(bot + 0.02)]]))
+    chips.append(_chip(T["center"], [ax, _c(top - 0.02)], "right"))
+    if ub[1] >= 0.2 and _area(ub) < 0.9:  # kareye çok yakın kutuda ölçü etiketi taşar ve bir şey söylemez
         items.append(Item(kind="measure_bracket", bbox=ub, text=f"{round(w * 100)}% × {round(h * 100)}%"))
-    node = _nearest_third(_focal(analysis))
-    items.append(Item(kind="focus_node", center=node, emphasis="focus"))
-    place = "above" if node[1] > 0.5 else "below"
-    chips = [_chip(T["focus"], node, place, _idx(1))]
     return items, chips, None, False
 
 
 def _block_in(step, analysis, T, lang):
     items, chips = [], []
-    inner = _enum(_g(analysis, "image_type")) not in SCENE_LIKE
     for i, (oid, label, b) in enumerate(_targets(step, analysis), start=1):
         items.append(Item(kind="box_handles", object_id=oid, bbox=_pad(b, 0.01)))
         cx, cy = _center(b)
         w, h = _size(b)
         items.append(Item(kind="fit_ellipse", object_id=oid, center=[cx, cy],
                           radii=[_c(w / 2), _c(h / 2)], style="dashed"))
-        if inner and _area(b) < 0.8:
-            items.append(Item(kind="fit_ellipse", object_id=oid, center=[cx, cy],
-                              radii=[_c(w * 0.22), _c(h / 2)], style="dashed", emphasis="soft"))
         name = localize_label(label, lang) if label else T["whole"]
         chips.append(_chip(name, [cx, b[1]], "above", _idx(i)))
     return items, chips, None, False
@@ -174,7 +314,28 @@ def _block_in(step, analysis, T, lang):
 
 def _structure(step, analysis, T, lang):
     items, chips = [], []
-    oid, _, b = _targets(step, analysis)[0]
+    tg = _targets(step, analysis)
+    if not tg:
+        return [], [], None, False
+    if len(tg) >= 2:
+        # Birden çok parça (ör. iki göz + burun): ortak eksen + hiza çizgisi + parça kutuları.
+        ub = _union([t[2] for t in tg])
+        ax = _c(_median([_center(t[2])[0] for t in tg]))
+        items.append(Item(kind="axis_line", points=[[ax, _c(ub[1] - 0.04)], [ax, _c(ub[3] + 0.04)]]))
+        chips.append(_chip(T["axis"], [ax, _c(ub[1] - 0.04)], "above"))
+        cs = [_center(t[2]) for t in tg]
+        pairs = [(i, j) for i in range(len(cs)) for j in range(i + 1, len(cs))]
+        i, j = min(pairs, key=lambda p: abs(cs[p[0]][1] - cs[p[1]][1]) - abs(cs[p[0]][0] - cs[p[1]][0]))
+        if abs(cs[i][1] - cs[j][1]) < 0.06:  # aynı hizadaki iki parça (göz-göz, teker-teker)
+            a, b2 = sorted((cs[i], cs[j]))
+            items.append(Item(kind="axis_line", style="dashed", emphasis="soft",
+                              points=[[_c(a[0] - 0.04), a[1]], [_c(b2[0] + 0.04), b2[1]]]))
+            chips.append(_chip(T["align"], [_c(b2[0] + 0.04), b2[1]], "right"))
+        for oid, _, b in tg:
+            items.append(Item(kind="box_handles", object_id=oid, bbox=_pad(b, 0.005), emphasis="soft"))
+        return items, chips, None, False
+
+    oid, _, b = tg[0]
     cx, cy = _center(b)
     w, h = _size(b)
     items.append(Item(kind="axis_line", object_id=oid,
@@ -186,7 +347,7 @@ def _structure(step, analysis, T, lang):
     if isinstance(hy, (int, float)) and 0 <= hy <= 1:
         items.append(Item(kind="horizon_line", style="dashed", points=[[0.02, _c(hy)], [0.98, _c(hy)]]))
         chips.append(_chip(T["horizon"], [0.98, hy], "left"))
-    if _enum(_g(analysis, "image_type")) not in SCENE_LIKE and _area(b) < 0.8:
+    if not _is_scene(analysis) and 0.15 <= _area(b) < 0.8:  # baş+gövde elipsleri yalnız büyük öznede
         items.append(Item(kind="fit_ellipse", object_id=oid, center=[cx, _c(b[1] + h * 0.28)],
                           radii=[_c(w * 0.32), _c(h * 0.22)], style="dashed"))
         items.append(Item(kind="fit_ellipse", object_id=oid, center=[cx, _c(b[1] + h * 0.68)],
@@ -194,24 +355,38 @@ def _structure(step, analysis, T, lang):
     return items, chips, None, False
 
 
-def _contour(step, analysis, T, lang):
-    items, chips = [], []
-    oid, _, b = _targets(step, analysis)[0]
-    cx, _cy = _center(b)
-    items.append(Item(kind="contour_trace", object_id=oid, bbox=b, emphasis="focus"))
-    start = [cx, b[1]]
-    items.append(Item(kind="focus_node", center=start, emphasis="focus"))
-    chips.append(_chip(T["start"], start, "above"))
-    chips.append(_chip(T["one_line"], [b[2], _center(b)[1]], "left"))
-    return items, chips, _pad(b, 0.04), False
+def _contour(step, analysis, T, lang, contours=None):
+    """CV'nin bulduğu gerçek dış hat varsa onu ışıldat; yoksa dikdörtgen 'kontur' çizme (bölge + başlangıç)."""
+    tg = _targets(step, analysis)
+    if not tg or tg[0][0] is None:
+        return [], [], None, False
+    oid, _, b = tg[0]
+    dim = _pad(_union([t[2] for t in tg]), 0.04)
+    pts = (contours or {}).get(oid)
+    if pts and len(pts) >= 6:
+        pts = [[_c(x), _c(y)] for x, y in pts]
+        start = min(pts, key=lambda p: (p[1], p[0]))       # en üst nokta (ör. kulak ucu)
+        side = max(pts, key=lambda p: p[0])                  # en sağ nokta
+        items = [Item(kind="contour_trace", object_id=oid, bbox=b, points=pts, emphasis="focus"),
+                 Item(kind="focus_node", object_id=oid, center=start, emphasis="focus")]
+        chips = [_chip(T["start"], start, "above"), _chip(T["one_line"], side, "right")]
+        return items, chips, _pad(_union([dim, _union([[p[0], p[1], p[0], p[1]] for p in pts])]), 0.0), False
+    start = [_center(b)[0], b[1]]
+    items = [Item(kind="focus_node", object_id=oid, center=start, emphasis="focus")]
+    chips = [_chip(T["start"], start, "above")]
+    return items, chips, dim, False
 
 
 def _detail(step, analysis, T, lang, key="detail"):
+    tg = _targets(step, analysis)
+    if not tg or tg[0][0] is None:
+        return [], [], None, False
     items, chips = [], []
-    oid, _, b = _targets(step, analysis)[0]
-    items.append(Item(kind="box_handles", object_id=oid, bbox=_pad(b, 0.01), emphasis="soft"))
-    chips.append(_chip(T[key], [_center(b)[0], b[1]], "above"))
-    return items, chips, _pad(b, 0.03), False
+    for oid, _, b in tg:
+        items.append(Item(kind="box_handles", object_id=oid, bbox=_pad(b, 0.01), emphasis="soft"))
+    ub = _union([t[2] for t in tg])
+    chips.append(_chip(T[key], [_center(ub)[0], ub[1]], "above"))
+    return items, chips, _pad(ub, 0.03), False
 
 
 def _texture(step, analysis, T, lang):
@@ -219,49 +394,53 @@ def _texture(step, analysis, T, lang):
 
 
 def _value(step, analysis, T, lang):
+    tg = _targets(step, analysis)
+    if not tg:
+        return [], [], None, True
     items, chips = [], []
-    oid, _, b = _targets(step, analysis)[0]
-    src, shade = _light_source(analysis)
-    cx, cy = _center(b)
-    tip = [_c(src[0] + (cx - src[0]) * 0.55), _c(src[1] + (cy - src[1]) * 0.55)]
-    items.append(Item(kind="light_arrow", points=[[_c(src[0]), _c(src[1])], tip], emphasis="focus"))
-    w, h = _size(b)
-    if shade == "right":
-        hb = [_c(cx + w * 0.05), b[1], b[2], b[3]]
-    elif shade == "left":
-        hb = [b[0], b[1], _c(cx - w * 0.05), b[3]]
+    kind, src, shade = _light(analysis)
+    ub = _union([t[2] for t in tg])
+    if kind == "front":
+        chips.append(_chip(T["light_front"], src, "below"))
     else:
-        hb = [b[0], _c(cy + h * 0.12), b[2], b[3]]
-    items.append(Item(kind="shade_hatch", object_id=oid, bbox=_box(hb)))
-    chips.append(_chip(T["light"], src, "right"))
-    chips.append(_chip(T["shade"], [_center(hb)[0], hb[3]], "above"))
+        cx, cy = _center(ub)
+        tip = [_c(src[0] + (cx - src[0]) * 0.55), _c(src[1] + (cy - src[1]) * 0.55)]
+        items.append(Item(kind="light_arrow", points=[[_c(src[0]), _c(src[1])], tip], emphasis="focus"))
+        chips.append(_chip(T["light"], src, "right" if src[0] < 0.5 else "left"))
+    first = None
+    for oid, _, b in tg:
+        cx, cy = _center(b)
+        w, h = _size(b)
+        if shade == "right":
+            hb = [_c(cx + w * 0.05), b[1], b[2], b[3]]
+        elif shade == "left":
+            hb = [b[0], b[1], _c(cx - w * 0.05), b[3]]
+        else:  # alt kısım: göz altı, burun altı, çene altı...
+            hb = [b[0], _c(b[3] - h * 0.35), b[2], b[3]]
+        hb = _box(hb)
+        items.append(Item(kind="shade_hatch", object_id=oid, bbox=hb))
+        first = first or hb
+    chips.append(_chip(T["shade"], [_center(first)[0], first[3]], "below"))
     return items, chips, None, True
 
 
 def _color(step, analysis, T, lang):
-    items = []
     tg = _targets(step, analysis)
-    for oid, _, b in tg:
-        items.append(Item(kind="box_handles", object_id=oid, bbox=_pad(b, 0.01), emphasis="soft"))
+    if not tg:
+        return [], [], None, False
+    items = [Item(kind="box_handles", object_id=oid, bbox=_pad(b, 0.01), emphasis="soft") for oid, _, b in tg]
     return items, [], _pad(_union([t[2] for t in tg]), 0.04), False
 
 
 def _finish(step, analysis, T, lang):
+    """Son kontrol bir kontrol listesidir: nesnelere değil, alt şeride dizilir."""
     items = [Item(kind="corner_marks", bbox=[0.03, 0.03, 0.97, 0.97])]
     chips = []
-    objs = sorted(_objects(analysis), key=lambda o: -_area(_box(_g(o, "bbox"))))
-    tg = _targets(step, analysis)
-    pts = [(t[0], _center(t[2])) for t in tg]
-    for o in objs:  # 3 noktaya tamamla (en büyük nesnelerden)
-        if len(pts) >= 3:
-            break
-        c = _center(_box(_g(o, "bbox")))
-        if all(abs(c[0] - p[1][0]) + abs(c[1] - p[1][1]) > 0.08 for p in pts):
-            pts.append((_g(o, "id"), c))
     names = [T["ratio"], T["edge"], T["tone"]]
-    for i, (oid, c) in enumerate(pts[:3]):
-        items.append(Item(kind="check_nodes", object_id=oid, center=c, text=str(i + 1)))
-        chips.append(_chip(names[i], c, ("right", "below", "above")[i], _idx(i + 1)))  # yan yana düşenler çakışmasın
+    for i, x in enumerate((0.3, 0.5, 0.7)):
+        c = [x, 0.9]
+        items.append(Item(kind="check_nodes", center=c, text=str(i + 1)))
+        chips.append(_chip(names[i], c, "above", _idx(i + 1)))
     return items, chips, None, False
 
 
@@ -276,16 +455,33 @@ BUILDERS = {
 }
 
 
-def build_overlays(plan, analysis) -> OverlayPack:
+def contour_targets(plan, analysis) -> dict[str, list[float]]:
+    """Kontur adımlarının izlenecek nesneleri: {nesne_id: kutu}. Görüntü işleme (app.vision.contour) bunlara bakar."""
+    out = {}
+    for s in plan.steps:
+        if s.step_type != "contour":
+            continue
+        tg = _targets(s, analysis)
+        if tg and tg[0][0] is not None:
+            out[tg[0][0]] = tg[0][2]
+    return out
+
+
+def build_overlays(plan, analysis, contours: dict[str, list[list[float]]] | None = None) -> OverlayPack:
+    """contours: isteğe bağlı {nesne_id: [[x, y], ...]} (app.vision.contour.trace_objects çıktısı).
+    Verilmezse kontur adımı yalnız bölge + başlangıç noktası gösterir."""
     lang = plan.language if plan.language in TEXT else "en"
     T = TEXT[lang]
     steps = []
     for s in plan.steps:
         fn = BUILDERS.get(s.step_type, _setup)
-        items, chips, dim, tone = fn(s, analysis, T, lang)
+        if fn is _contour:
+            items, chips, dim, tone = _contour(s, analysis, T, lang, contours)
+        else:
+            items, chips, dim, tone = fn(s, analysis, T, lang)
         steps.append(StepOverlay(
             step_index=s.index, step_type=s.step_type, guide_layer=s.guide_layer,
-            items=items, chips=chips, dim_outside=dim, tone_strip=tone,
+            items=items, chips=_tidy_chips(chips), dim_outside=dim, tone_strip=tone,
             proximity_glow=bool(items),
         ))
     return OverlayPack(language=lang, steps=steps)
