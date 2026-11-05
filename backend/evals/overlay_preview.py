@@ -8,6 +8,10 @@ Hiçbir dosya olmadan (sahte örnek):
 
 5d-2: kontur adımı için görüntü işleme (app.vision.contour) nesnenin gerçek dış hattını bulur;
 --no-contour ile kapatılabilir (karşılaştırma için).
+Öğreticilik adımı: her kartın altında uygulamadaki CV katmanı görünür (soluk referans / çizgi hali /
+5 ton değer haritası; üstteki düğmeyle fotoğrafa geçilir). Önceki adımların yapı çizgileri soluk kalır
+(birikimli çizim). NOT: değer haritası burada önizleme için basit 5 tona ayırmadır; uygulamada
+app/vision/value_map.py kullanılacak.
 """
 from __future__ import annotations
 
@@ -39,6 +43,9 @@ h1{margin:0;padding:28px 24px 4px;color:#FFFCF2;font-weight:600;letter-spacing:-
 .ins{margin:0 4px;font-size:13px;line-height:19px;color:#38326E}
 .stage{position:relative;border-radius:18px;overflow:hidden;background:#5B5A9C;touch-action:none}
 .stage img{display:block;width:100%}
+.prev{opacity:.33}.prev .gl{stroke:#E9E2FF}
+.bar{display:flex;gap:8px;padding:0 24px 18px}.bar button{font:500 12px Inter,sans-serif;border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:6px 12px;background:rgba(255,252,246,.2);color:#FFFCF2;cursor:pointer}
+.bar button.on{background:linear-gradient(#FFF4C8,#F9D470 55%,#EBB041);color:#33260A}
 .stage svg{position:absolute;inset:0;width:100%;height:100%}
 .ovs{filter:drop-shadow(0 0 2px rgba(255,230,150,.30))}
 .glow{filter:drop-shadow(0 0 3px rgba(255,240,180,.95)) drop-shadow(0 0 10px rgba(255,205,90,.72));-webkit-mask-image:radial-gradient(circle 86px at var(--gx,-400px) var(--gy,-400px),#000 0%,rgba(0,0,0,.55) 45%,transparent 100%);mask-image:radial-gradient(circle 86px at var(--gx,-400px) var(--gy,-400px),#000 0%,rgba(0,0,0,.55) 45%,transparent 100%)}
@@ -61,6 +68,11 @@ details{margin:10px 4px 0;font-size:11px;color:#4F4986}pre{white-space:pre-wrap;
 """.replace("@INK@", INK).replace("@IVORY@", IVORY)
 
 JS = """
+var LAYERS = window.LAYERS || {};
+function setMode(m){document.querySelectorAll('.stage img').forEach(function(i){var k=i.dataset.layer;i.src=(m==='layer'&&LAYERS[k])?LAYERS[k]:LAYERS.photo;});
+ document.querySelectorAll('.bar button').forEach(function(b){b.classList.toggle('on',b.dataset.m===m);});}
+document.querySelectorAll('.bar button').forEach(function(b){b.addEventListener('click',function(){setMode(b.dataset.m);});});
+setMode('layer');
 document.querySelectorAll('.stage').forEach(function(t){
  function mv(e){var r=t.getBoundingClientRect();t.style.setProperty('--gx',(e.clientX-r.left)+'px');t.style.setProperty('--gy',(e.clientY-r.top)+'px');}
  t.addEventListener('pointermove',mv);t.addEventListener('pointerdown',mv);
@@ -92,10 +104,11 @@ def _svg_for(step, W: float, H: float) -> tuple[str, str]:
             d = f"M{X(cx-rx)} {Y(cy)} H{X(cx+rx)} M{X(cx)} {Y(cy-ry)} V{Y(cy+ry)}"
             out.append(_both(f'<path class="CLS" d="{d}"/>', cls))
         elif k == "contour_trace" and it.points:
-            # 5d-2: görüntü işlemenin bulduğu gerçek dış hat (açık çizgi)
+            # 5d-2: gerçek dış hat; kesik+soft olan = kütle adımının basit şekli (ışıltısız)
             d = "M" + " L".join(f"{X(x)} {Y(y)}" for x, y in it.points)
-            out.append(_both(f'<path class="CLS" d="{d}" pathLength="1000"/>'))
-            out.append(f'<path class="sheen" d="{d}" pathLength="1000"/>')
+            out.append(_both(f'<path class="CLS" d="{d}" pathLength="1000"/>', cls))
+            if it.emphasis == "focus":
+                out.append(f'<path class="sheen" d="{d}" pathLength="1000"/>')
         elif k in ("box_handles", "contour_trace", "measure_bracket", "shade_hatch", "corner_marks"):
             x0, y0, x1, y1 = it.bbox
             if k == "box_handles":
@@ -159,8 +172,29 @@ def _place_html(step) -> str:
     return "\n".join(out)
 
 
-def _card(step, plan_step, img_uri: str, W: float, H: float, aspect: float) -> str:
+CARRY_TYPES = {"proportion", "block_in", "structure", "contour"}   # bu adımların yapı çizgileri sonraki adımlarda soluk kalır
+CARRY_KINDS = {"contour_trace", "fit_ellipse", "axis_line", "horizon_line"}
+
+
+def _carry(prev_steps) -> str:
+    """Birikimli çizim: önceki adımların yapı çizgileri (etiketsiz, ışıltısız, soluk)."""
+    from types import SimpleNamespace
+    parts = []
+    for ps in prev_steps:
+        if ps.step_type not in CARRY_TYPES:
+            continue
+        keep = [it.model_copy(update={"emphasis": "normal"}) for it in ps.items if it.kind in CARRY_KINDS]
+        if keep:
+            parts.append(SimpleNamespace(items=keep, step_index=ps.step_index))
+    return "".join(_svg_for(p, *_WH)[0] for p in parts)
+
+
+_WH = (1000.0, 1000.0)
+
+
+def _card(step, plan_step, img_uri: str, W: float, H: float, aspect: float, prev_steps=()) -> str:
     body, _ = _svg_for(step, W, H)
+    prev = _carry(prev_steps) if step.step_type not in ("setup", "finish") else ""
     dim = ""
     if step.dim_outside:
         x0, y0, x1, y1 = step.dim_outside
@@ -168,11 +202,12 @@ def _card(step, plan_step, img_uri: str, W: float, H: float, aspect: float) -> s
                f'<rect x="{x0*W}" y="{y0*H}" width="{(x1-x0)*W}" height="{(y1-y0)*H}" rx="22" fill="#000"/></mask></defs>'
                f'<rect width="{W}" height="{H}" fill="rgba(46,38,110,.50)" mask="url(#m{step.step_index})"/>')
     gid = f"g{step.step_index}"
-    svg = (f'<svg class="ovs" viewBox="0 0 {W} {H}" preserveAspectRatio="none" aria-hidden="true">{dim}<g id="{gid}">{body}</g></svg>')
+    svg = (f'<svg class="ovs" viewBox="0 0 {W} {H}" preserveAspectRatio="none" aria-hidden="true">{dim}'
+           f'<g class="prev">{prev}</g><g id="{gid}">{body}</g></svg>')
     glow = (f'<svg class="ovs glow" viewBox="0 0 {W} {H}" preserveAspectRatio="none" aria-hidden="true"><use href="#{gid}"/></svg>'
             if step.proximity_glow else "")
     return f"""<div class="card"><div class="hd"><span class="tag">{html.escape(step.step_type.upper())}</span><span class="n">ADIM {step.step_index} · {html.escape(step.guide_layer)}</span></div>
-<div class="stage" style="aspect-ratio:{aspect:.4f}"><img src="{img_uri}" alt="">{svg}{glow}{_place_html(step)}</div>
+<div class="stage" style="aspect-ratio:{aspect:.4f}"><img src="{img_uri}" data-layer="{html.escape(step.guide_layer)}" alt="">{svg}{glow}{_place_html(step)}</div>
 <div class="title">{html.escape(plan_step.title)}</div><p class="ins">{html.escape(plan_step.instruction)}</p>
 <details><summary>ham JSON</summary><pre>{html.escape(step.model_dump_json(indent=1))}</pre></details></div>"""
 
@@ -195,6 +230,41 @@ def _demo():
                   guide_layer=DEFAULT_LAYER[t], focus_object_ids=ids[i], tip="", common_mistake="") for i, t in enumerate(types)]
     plan = Plan(level="intermediate", technique="pencil", language="tr", mode="subject", source="ai", summary="demo", materials=["x"], steps=steps)
     return plan, an, buf.getvalue(), "demo"
+
+
+def _jpeg_uri(arr) -> str:
+    from PIL import Image
+    im = Image.fromarray(arr)
+    im.thumbnail((900, 900))
+    buf = io.BytesIO(); im.convert("RGB").save(buf, "JPEG", quality=82)
+    return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
+def _value_preview(rgb):
+    """Önizleme için 5 tonlu değer haritası (koyu indigo -> krem). Uygulamada value_map.py kullanılır."""
+    import numpy as np
+    from app.vision.preprocess import to_gray
+    g = to_gray(rgb).astype("float32")
+    lo, hi = np.percentile(g, 2), np.percentile(g, 98)
+    q = np.clip(((g - lo) / max(1.0, hi - lo) * 5).astype(int), 0, 4)
+    pal = np.array([[14, 23, 56], [68, 80, 122], [140, 138, 146], [201, 183, 154], [255, 241, 214]], dtype="uint8")
+    return pal[q]
+
+
+def _layer_uris(rgb) -> dict:
+    """Uygulamadaki katman adları -> görsel (data URI)."""
+    from app.vision.lineart import line_art
+    from app.vision.preprocess import faded_reference, resize_max_side
+    small = resize_max_side(rgb, 1000)
+    gray3 = lambda a: a if a.ndim == 3 else __import__("numpy").stack([a] * 3, axis=-1)  # noqa: E731
+    return {
+        "photo": _jpeg_uri(small),
+        "faded_reference": _jpeg_uri(faded_reference(small)),
+        "lineart_main": _jpeg_uri(gray3(line_art(small, "main"))),
+        "lineart_detail": _jpeg_uri(gray3(line_art(small, "detail"))),
+        "value_map": _jpeg_uri(_value_preview(small)),
+        "none": _jpeg_uri(small),
+    }
 
 
 def _load_wrapped(path: str, key: str) -> dict:
@@ -233,11 +303,17 @@ def main() -> int:
         print(f"Kontur: {len(contours)} nesne izlendi " + (str(sorted(contours)) if contours else "(güvenilir kontur yok)"))
     pack = build_overlays(plan, analysis, contours)
     W = 1000.0; H = round(W * h / w, 1)
-    uri = "data:image/jpeg;base64," + base64.b64encode(img_bytes).decode()
-    cards = "\n".join(_card(so, ps, uri, W, H, w / h) for so, ps in zip(pack.steps, plan.steps))
+    global _WH
+    _WH = (W, H)
+    layers = _layer_uris(rgb)
+    uri = layers["photo"]
+    cards = "\n".join(_card(so, ps, uri, W, H, w / h, pack.steps[:i])
+                      for i, (so, ps) in enumerate(zip(pack.steps, plan.steps)))
     page = (f'<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Rehber önizleme</title><style>{CSS}</style></head><body>'
-            f'<h1>Rehber önizleme · {html.escape(name)}</h1><div class="sub">Parmağını/imleci çizgilere yaklaştır: yakındaki çizgiler ışır.</div>'
-            f'<div class="grid">{cards}</div><script>{JS}</script></body></html>')
+            f'<h1>Rehber önizleme · {html.escape(name)}</h1><div class="sub">Parmağını/imleci çizgilere yaklaştır: yakındaki çizgiler ışır. '
+            f'Soluk çizgiler önceki adımlardan kalanlardır.</div>'
+            f'<div class="bar"><button data-m="layer">Uygulamadaki katman</button><button data-m="photo">Fotoğraf</button></div>'
+            f'<div class="grid">{cards}</div><script>window.LAYERS={json.dumps(layers)};</script><script>{JS}</script></body></html>')
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     (out / f"{name}.html").write_text(page, encoding="utf-8")
     (out / f"{name}.overlay.json").write_text(pack.model_dump_json(indent=2), encoding="utf-8")

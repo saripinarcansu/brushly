@@ -10,6 +10,8 @@ Aynı girdi her zaman aynı çıktıyı verir (rastlantı yok), bu yüzden testi
 - Özne (subject) görsellerinde üçte bir ızgarası yerine orta eksen + ana form çizilir.
 - Ön/yumuşak ışıkta ok çizilmez; gölge her odak nesnesinin alt kısmına konur.
 - Kontur için gerçek kenar noktaları yokken dikdörtgen "kontur" çizilmez.
+  Öğreticilik adımı: kütle adımı da konturdan 5–8 köşeli GERÇEK şekil çizer (contour_trace, kesik, soft);
+  benzer nesnelerin hepsi; kontur yoksa "buradan başla" noktası konmaz.
   5d-2: noktalar app.vision.contour'dan gelir: contours = trace_objects(rgb, contour_targets(plan, analysis))
   ve build_overlays(plan, analysis, contours) ile verilir. Bu dosya fotoğrafa hiç dokunmaz.
 - Etiketler kenardan taşmaz, birbirinin üstüne binmez (_tidy_chips).
@@ -40,7 +42,7 @@ TEXT = {
         "horizon": "ufuk çizgisi", "light": "ışık yönü", "light_front": "ışık önden · gölgeler yumuşak",
         "shade": "gölge düşen alan",
         "detail": "buraya odaklan", "texture": "dokuyu burada çalış", "whole": "bütün kare",
-        "parts": "bu parçaların dış hattı",
+        "parts": "bu parçaların dış hattı", "outline": "dış hattı bu bölgede çiz",
     },
     "en": {
         "focus": "Focal point", "ratio": "proportion", "edge": "edge", "tone": "tone",
@@ -49,7 +51,7 @@ TEXT = {
         "horizon": "horizon line", "light": "light direction", "light_front": "light from front · soft shadows",
         "shade": "shadow area",
         "detail": "focus here", "texture": "work the texture here", "whole": "whole frame",
-        "parts": "outline these parts",
+        "parts": "outline these parts", "outline": "draw the outline in this area",
     },
 }
 
@@ -153,6 +155,69 @@ def _primary(analysis):
         if _g(o, "role") == "primary" and _reliable(o):
             return o
     return None
+
+
+MAX_SIMILAR = 8  # kütle adımında "benzer nesnelerin hepsi" için üst sınır
+
+
+def _block_targets(step, analysis) -> list[tuple[str | None, str, list[float]]]:
+    """Kütle adımının hedefleri (Öğreticilik adımı):
+    - Odak yoksa ve hedef 'bütün kare' çıkıyorsa, özne görsellerde ana nesnenin kendisi kullanılır
+      (dev 'bütün kare' elipsi yerine kişinin/nesnenin gerçek şekli çizilebilsin).
+    - Odaktaki nesnelerle AYNI etiketi taşıyan diğer güvenilir nesneler de eklenir
+      (meyve tabağında 3 meyve değil, bütün armut ve şeftaliler)."""
+    tg = _targets(step, analysis)
+    if tg and tg[0][0] is None and not _is_scene(analysis):
+        p = _primary(analysis)
+        if p is not None:
+            tg = [(_g(p, "id"), _g(p, "label", ""), _box(_g(p, "bbox")))]
+    if not tg or tg[0][0] is None:
+        return tg
+    labels = {str(lb).lower() for _, lb, _ in tg if lb}
+    have = {oid for oid, _, _ in tg}
+    for o in _objects(analysis):
+        oid = _g(o, "id")
+        if len(tg) >= MAX_SIMILAR:
+            break
+        if oid not in have and _reliable(o) and str(_g(o, "label", "")).lower() in labels and _g(o, "role") != "background":
+            tg.append((oid, _g(o, "label", ""), _box(_g(o, "bbox"))))
+            have.add(oid)
+    return tg
+
+
+def _simplify(pts: list[list[float]], max_vertices: int = 8) -> list[list[float]]:
+    """Kontur noktalarını 5–8 köşeli basit bir taslağa indirger (Douglas–Peucker, saf Python)."""
+    def dp(p, eps):
+        if len(p) < 3:
+            return p
+        (x0, y0), (x1, y1) = p[0], p[-1]
+        dx, dy = x1 - x0, y1 - y0
+        n = (dx * dx + dy * dy) ** 0.5 or 1e-9
+        dists = [abs(dy * (x - x0) - dx * (y - y0)) / n for x, y in p[1:-1]]
+        i = max(range(len(dists)), key=dists.__getitem__) + 1
+        if dists[i - 1] <= eps:
+            return [p[0], p[-1]]
+        return dp(p[: i + 1], eps)[:-1] + dp(p[i:], eps)
+    closed = len(pts) > 2 and pts[0] == pts[-1]
+    k = max(range(len(pts)), key=lambda j: (pts[j][0] - pts[0][0]) ** 2 + (pts[j][1] - pts[0][1]) ** 2)
+
+    def run(eps):  # kapalı halka: en uzak noktadan ikiye bölüp iki yarıyı ayrı sadeleştir
+        return dp(pts[: k + 1], eps)[:-1] + dp(pts[k:], eps) if closed and 0 < k < len(pts) - 1 else dp(pts, eps)
+    eps, out, prev = 0.005, pts, None
+    while eps < 0.5:
+        out = run(eps)
+        n = len(out) - (1 if closed else 0)
+        if n <= max_vertices:
+            if n < 5 and prev is not None and len(prev) - (1 if closed else 0) <= max_vertices + 4:
+                out = prev  # 4 köşeye düştüyse (simetrik şekiller) bir önceki, biraz daha ayrıntılı hâli al
+            break
+        prev = out
+        eps *= 1.12
+    return [[_c(x), _c(y)] for x, y in out]
+
+
+def _role(analysis, oid) -> str:
+    return next((str(_g(o, "role", "")) for o in _objects(analysis) if _g(o, "id") == oid), "")
 
 
 def _feature_boxes(analysis) -> list[list[float]]:
@@ -302,16 +367,25 @@ def _proportion(step, analysis, T, lang):
     return items, chips, None, False
 
 
-def _block_in(step, analysis, T, lang):
+def _block_in(step, analysis, T, lang, contours=None):
+    """Kütle: nesnenin GERÇEK basit şekli (konturdan 5–8 köşeli kesik taslak). Kontur yoksa kutu + elips.
+    Benzer nesnelerin hepsi çizilir; etiket yalnız ilk 3'üne (kalabalık olmasın)."""
     items, chips = [], []
-    for i, (oid, label, b) in enumerate(_targets(step, analysis), start=1):
-        items.append(Item(kind="box_handles", object_id=oid, bbox=_pad(b, 0.01)))
+    contours = contours or {}
+    for i, (oid, label, b) in enumerate(_block_targets(step, analysis), start=1):
         cx, cy = _center(b)
-        w, h = _size(b)
-        items.append(Item(kind="fit_ellipse", object_id=oid, center=[cx, cy],
-                          radii=[_c(w / 2), _c(h / 2)], style="dashed"))
-        name = localize_label(label, lang) if label else T["whole"]
-        chips.append(_chip(name, [cx, b[1]], "above", _idx(i)))
+        pts = contours.get(oid) if oid else None
+        if pts and len(pts) >= 6:
+            items.append(Item(kind="contour_trace", object_id=oid, style="dashed", emphasis="soft",
+                              bbox=b, points=_simplify(pts)))
+        else:
+            w, h = _size(b)
+            items.append(Item(kind="box_handles", object_id=oid, bbox=_pad(b, 0.01)))
+            items.append(Item(kind="fit_ellipse", object_id=oid, center=[cx, cy],
+                              radii=[_c(w / 2), _c(h / 2)], style="dashed"))
+        if i <= 3:
+            name = localize_label(label, lang) if label else T["whole"]
+            chips.append(_chip(name, [cx, b[1]], "above", _idx(i)))
     return items, chips, None, False
 
 
@@ -358,9 +432,12 @@ def _structure(step, analysis, T, lang):
     return items, chips, None, False
 
 
-def _trace_target(tg):
-    """Dış hattı izlenecek ilk yeterince büyük hedef; yoksa None."""
-    return next((t for t in tg if t[0] is not None and _area(t[2]) >= MIN_TRACE_AREA), None)
+def _trace_target(tg, analysis=None):
+    """Dış hattı izlenecek hedef: parça yerine BÜTÜN (önce ana nesne, sonra en büyüğü). Hepsi küçükse None."""
+    ok = [t for t in tg if t[0] is not None and _area(t[2]) >= MIN_TRACE_AREA]
+    if not ok:
+        return None
+    return min(ok, key=lambda t: (_role(analysis, t[0]) != "primary", -_area(t[2])))
 
 
 def _contour(step, analysis, T, lang, contours=None):
@@ -369,7 +446,7 @@ def _contour(step, analysis, T, lang, contours=None):
     if not tg or tg[0][0] is None:
         return [], [], None, False
     dim = _pad(_union([t[2] for t in tg]), 0.04)
-    big = _trace_target(tg)
+    big = _trace_target(tg, analysis)
     if big is None:
         # Yalnız küçük parçalar (göz, ağız...): her parçayı yumuşak kutuyla göster, uydurma çizgi yok.
         items = [Item(kind="box_handles", object_id=oid, bbox=_pad(b, 0.01), emphasis="soft") for oid, _, b in tg]
@@ -386,10 +463,9 @@ def _contour(step, analysis, T, lang, contours=None):
                  Item(kind="focus_node", object_id=oid, center=start, emphasis="focus")]
         chips = [_chip(T["start"], start, "above"), _chip(T["one_line"], side, "right")]
         return items, chips, _pad(_union([dim, _union([[p[0], p[1], p[0], p[1]] for p in pts])]), 0.0), False
-    start = [_center(b)[0], b[1]]
-    items = [Item(kind="focus_node", object_id=oid, center=start, emphasis="focus")]
-    chips = [_chip(T["start"], start, "above")]
-    return items, chips, dim, False
+    # Güvenilir kontur bulunamadı: uydurma "buradan başla" noktası koyma, yalnız bölgeyi göster.
+    items = [Item(kind="box_handles", object_id=oid, bbox=_pad(b, 0.01), emphasis="soft")]
+    return items, [_chip(T["outline"], [_center(b)[0], b[1]], "below")], dim, False
 
 
 def _detail(step, analysis, T, lang, key="detail"):
@@ -477,11 +553,14 @@ def contour_targets(plan, analysis) -> dict[str, list[float]]:
     """Kontur adımlarının izlenecek nesneleri: {nesne_id: kutu}. Görüntü işleme (app.vision.contour) bunlara bakar."""
     out = {}
     for s in plan.steps:
-        if s.step_type != "contour":
-            continue
-        big = _trace_target(_targets(s, analysis))
-        if big is not None:
-            out[big[0]] = big[2]
+        if s.step_type == "contour":
+            big = _trace_target(_targets(s, analysis), analysis)
+            if big is not None:
+                out[big[0]] = big[2]
+        elif s.step_type == "block_in":  # kütle adımı da gerçek şekil ister
+            for oid, _, b in _block_targets(s, analysis):
+                if oid is not None and _area(b) >= MIN_TRACE_AREA:
+                    out[oid] = b
     return out
 
 
@@ -493,8 +572,8 @@ def build_overlays(plan, analysis, contours: dict[str, list[list[float]]] | None
     steps = []
     for s in plan.steps:
         fn = BUILDERS.get(s.step_type, _setup)
-        if fn is _contour:
-            items, chips, dim, tone = _contour(s, analysis, T, lang, contours)
+        if fn in (_contour, _block_in):
+            items, chips, dim, tone = fn(s, analysis, T, lang, contours)
         else:
             items, chips, dim, tone = fn(s, analysis, T, lang)
         steps.append(StepOverlay(

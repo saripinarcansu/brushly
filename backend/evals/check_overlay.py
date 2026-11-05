@@ -191,6 +191,25 @@ def main() -> int:
     p = build_overlays(make_plan("tr", ["contour"], [["obj_1"]]), BARE, {"obj_1": ring}).steps[0]
     assert next(i for i in p.items if i.kind == "focus_node").center == [.45, .06]  # kutunun üst ortasına en yakın
 
+    # Öğreticilik adımı: kütle = gerçek basit şekil, benzer nesnelerin hepsi, kontursuz başlangıç noktası yok
+    FRUIT = NS(image_type="food", composition=NS(focal_point=(0.5, 0.5)), lighting=NS(direction="left"), perspective=NS(),
+               objects=[obj(1, "primary", "fruit bowl", [0, 0, 1, 1], .9)] +
+                       [obj(i, "secondary", "pear" if i % 2 else "peach", [.05 * i, .3, .05 * i + .12, .6], .9) for i in range(2, 9)])
+    plan = make_plan("tr", ["block_in"], [["obj_2", "obj_3"]])
+    ct = contour_targets(plan, FRUIT)
+    assert len(ct) == 7, ct                                                        # 2 odak + aynı adlı 5 meyve
+    ring = [[.3, .2], [.6, .18], [.8, .5], [.7, .95], [.3, .95], [.15, .5], [.2, .3], [.3, .2]]
+    p = build_overlays(make_plan("tr", ["block_in"], [["obj_1"]]), CAT, {"obj_1": ring}).steps[0]
+    shape = next(i for i in p.items if i.kind == "contour_trace")
+    assert shape.style == "dashed" and shape.emphasis == "soft" and 4 <= len(shape.points) <= 9, shape
+    assert "fit_ellipse" not in kinds(p)                                           # şekil varken kutu/elips yok
+    p = build_overlays(make_plan("tr", ["block_in"], [[]]), PERSON).steps[0]
+    assert all(c.text != "bütün kare" for c in p.chips)                            # özne: dev "bütün kare" yerine ana nesne
+    p = build_overlays(make_plan("tr", ["contour"], [["obj_1"]]), BARE).steps[0]
+    assert "focus_node" not in kinds(p)                                            # kontur yoksa uydurma başlangıç yok
+    plan = make_plan("tr", ["contour"], [["obj_6", "obj_1"]])
+    assert list(contour_targets(plan, PERSON)) == ["obj_1"]                        # parça değil, bütün (ana nesne)
+
     fails += check_contour_cv()
     print(f"{n_items} rehber ögesi üretildi, hata: {fails}")
     print("TAMAM" if fails == 0 else "BAŞARISIZ")

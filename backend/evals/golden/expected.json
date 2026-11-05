@@ -16,8 +16,7 @@
    {
     "tur": "block_in",
     "ogeler": {
-     "box_handles": 2,
-     "fit_ellipse": 2
+     "contour_trace": 2
     },
     "cipler": [
      "kedi",
@@ -98,6 +97,14 @@
      0.863,
      0.987
     ]
+   },
+   "obj_5": {
+    "kutu": [
+     0.147,
+     0.143,
+     0.62,
+     0.459
+    ]
    }
   }
  },
@@ -118,11 +125,10 @@
    {
     "tur": "block_in",
     "ogeler": {
-     "box_handles": 1,
-     "fit_ellipse": 1
+     "contour_trace": 1
     },
     "cipler": [
-     "bütün kare"
+     "kişi"
     ],
     "karartma": false
    },
@@ -151,8 +157,7 @@
    {
     "tur": "block_in",
     "ogeler": {
-     "box_handles": 1,
-     "fit_ellipse": 1
+     "contour_trace": 1
     },
     "cipler": [
      "el"
@@ -211,6 +216,14 @@
      0.921,
      0.81
     ]
+   },
+   "obj_4": {
+    "kutu": [
+     0.271,
+     0.382,
+     0.779,
+     0.65
+    ]
    }
   }
  },
@@ -231,8 +244,7 @@
    {
     "tur": "block_in",
     "ogeler": {
-     "box_handles": 1,
-     "fit_ellipse": 1
+     "contour_trace": 1
     },
     "cipler": [
      "saç"
@@ -307,7 +319,16 @@
     "karartma": false
    }
   ],
-  "kontur": {}
+  "kontur": {
+   "obj_6": {
+    "kutu": [
+     0.121,
+     0.112,
+     0.985,
+     0.781
+    ]
+   }
+  }
  },
  "005_portrait_cocuk": {
   "adimlar": [
@@ -324,8 +345,7 @@
    {
     "tur": "block_in",
     "ogeler": {
-     "box_handles": 2,
-     "fit_ellipse": 2
+     "contour_trace": 2
     },
     "cipler": [
      "yüz",
@@ -407,6 +427,22 @@
      0.921,
      0.982
     ]
+   },
+   "obj_2": {
+    "kutu": [
+     0.388,
+     0.143,
+     0.838,
+     0.511
+    ]
+   },
+   "obj_4": {
+    "kutu": [
+     0.121,
+     0.454,
+     0.982,
+     0.955
+    ]
    }
   }
  },
@@ -426,8 +462,7 @@
    {
     "tur": "block_in",
     "ogeler": {
-     "box_handles": 1,
-     "fit_ellipse": 1
+     "contour_trace": 1
     },
     "cipler": [
      "mountain range"
@@ -437,8 +472,7 @@
    {
     "tur": "block_in",
     "ogeler": {
-     "box_handles": 1,
-     "fit_ellipse": 1
+     "contour_trace": 1
     },
     "cipler": [
      "göl"
@@ -511,6 +545,14 @@
      0.943,
      0.682
     ]
+   },
+   "obj_2": {
+    "kutu": [
+     0.039,
+     0.768,
+     0.941,
+     0.985
+    ]
    }
   }
  },
@@ -530,8 +572,9 @@
    {
     "tur": "block_in",
     "ogeler": {
-     "box_handles": 3,
-     "fit_ellipse": 3
+     "box_handles": 2,
+     "contour_trace": 1,
+     "fit_ellipse": 2
     },
     "cipler": [
      "sol bina cephe",
@@ -543,8 +586,9 @@
    {
     "tur": "block_in",
     "ogeler": {
-     "box_handles": 3,
-     "fit_ellipse": 3
+     "box_handles": 2,
+     "contour_trace": 1,
+     "fit_ellipse": 2
     },
     "cipler": [
      "sol bina cephe",
@@ -567,10 +611,10 @@
    {
     "tur": "contour",
     "ogeler": {
-     "focus_node": 1
+     "box_handles": 1
     },
     "cipler": [
-     "buradan başla"
+     "dış hattı bu bölgede çiz"
     ],
     "karartma": true
    },
@@ -608,7 +652,16 @@
     "karartma": false
    }
   ],
-  "kontur": {}
+  "kontur": {
+   "obj_4": {
+    "kutu": [
+     0.123,
+     0.624,
+     0.818,
+     0.986
+    ]
+   }
+  }
  },
  "024_object_meyve": {
   "adimlar": [
@@ -627,8 +680,7 @@
    {
     "tur": "block_in",
     "ogeler": {
-     "box_handles": 3,
-     "fit_ellipse": 3
+     "contour_trace": 8
     },
     "cipler": [
      "armut",
@@ -640,8 +692,7 @@
    {
     "tur": "block_in",
     "ogeler": {
-     "box_handles": 3,
-     "fit_ellipse": 3
+     "contour_trace": 8
     },
     "cipler": [
      "armut",
@@ -718,6 +769,62 @@
      0.247,
      0.493
     ]
+   },
+   "obj_3": {
+    "kutu": [
+     0.227,
+     0.201,
+     0.481,
+     0.537
+    ]
+   },
+   "obj_4": {
+    "kutu": [
+     0.209,
+     0.115,
+     0.378,
+     0.375
+    ]
+   },
+   "obj_5": {
+    "kutu": [
+     0.395,
+     0.068,
+     0.589,
+     0.292
+    ]
+   },
+   "obj_6": {
+    "kutu": [
+     0.477,
+     0.23,
+     0.689,
+     0.481
+    ]
+   },
+   "obj_7": {
+    "kutu": [
+     0.174,
+     0.498,
+     0.409,
+     0.773
+    ]
+   },
+   "obj_8": {
+    "kutu": [
+     0.393,
+     0.443,
+     0.591,
+     0.749
+    ]
+   },
+   "obj_9": {
+    "kutu": [
+     0.679,
+     0.245,
+     0.896,
+     0.572
+    ]
    }
   }
  },
@@ -736,8 +843,7 @@
    {
     "tur": "block_in",
     "ogeler": {
-     "box_handles": 2,
-     "fit_ellipse": 2
+     "contour_trace": 2
     },
     "cipler": [
      "left sneaker",
@@ -748,8 +854,9 @@
    {
     "tur": "block_in",
     "ogeler": {
-     "box_handles": 2,
-     "fit_ellipse": 2
+     "box_handles": 1,
+     "contour_trace": 1,
+     "fit_ellipse": 1
     },
     "cipler": [
      "ayakkabı ağaç",
@@ -821,6 +928,22 @@
      0.612,
      0.744
     ]
+   },
+   "obj_2": {
+    "kutu": [
+     0.447,
+     0.215,
+     0.8,
+     0.734
+    ]
+   },
+   "obj_4": {
+    "kutu": [
+     0.4,
+     0.247,
+     0.8,
+     0.595
+    ]
    }
   }
  },
@@ -839,8 +962,7 @@
    {
     "tur": "block_in",
     "ogeler": {
-     "box_handles": 1,
-     "fit_ellipse": 1
+     "contour_trace": 1
     },
     "cipler": [
      "chocolate cake slice"
@@ -850,8 +972,7 @@
    {
     "tur": "block_in",
     "ogeler": {
-     "box_handles": 1,
-     "fit_ellipse": 1
+     "contour_trace": 1
     },
     "cipler": [
      "tabak"
@@ -924,6 +1045,14 @@
      0.685,
      0.599
     ]
+   },
+   "obj_2": {
+    "kutu": [
+     0.127,
+     0.288,
+     0.921,
+     0.722
+    ]
    }
   }
  },
@@ -942,8 +1071,7 @@
    {
     "tur": "block_in",
     "ogeler": {
-     "box_handles": 3,
-     "fit_ellipse": 3
+     "contour_trace": 3
     },
     "cipler": [
      "sol el",
@@ -955,8 +1083,7 @@
    {
     "tur": "block_in",
     "ogeler": {
-     "box_handles": 3,
-     "fit_ellipse": 3
+     "contour_trace": 3
     },
     "cipler": [
      "sol el",
@@ -1028,6 +1155,22 @@
      0.382,
      0.779,
      0.62
+    ]
+   },
+   "obj_3": {
+    "kutu": [
+     0.215,
+     0.182,
+     0.747,
+     0.677
+    ]
+   },
+   "obj_4": {
+    "kutu": [
+     0.024,
+     0.18,
+     0.838,
+     0.708
     ]
    }
   }
