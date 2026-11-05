@@ -2,7 +2,8 @@
 
 Sunucu (Phase 3) gelene kadar uygulama dersi kendi içinden okur. Bu script, sunucunun ileride
 göndereceği verinin AYNISINI dosya olarak üretir:
-  lesson.json  = {"id", "title", "level", "technique", "language", "image": {w,h}, "layers": {...}, "plan": {...}, "overlay": {...}}
+  lesson.json  = {"id", "title", "level", "technique", "language", "image": {w,h}, "layers": {...}, "plan": {...},
+                  "overlay": {...}, "tools": {...}}   (tools = malzeme rehberi: adım adım kalem, STATE 1.1)
   photo.jpg, faded_reference.jpg, lineart_main.png, lineart_detail.png, value_map.jpg
 
 Çalıştır (backend klasöründen):
@@ -23,6 +24,7 @@ from app.ai.overlay import build_overlays
 from app.ai.overlay.builder import contour_targets, focus_box, needs_perspective
 from app.ai.schemas.analysis import Analysis
 from app.ai.schemas.plan import Plan
+from app.ai.tools.pencil import pencil_tools, tone_stats
 from app.vision.contour import subject_mask, trace_objects
 from app.vision.focus import focus_layer
 from app.vision.perspective import vanishing_point
@@ -79,6 +81,7 @@ def main(argv=None) -> int:
     small = resize_max_side(rgb, MAX_SIDE)
     fb = focus_box(analysis)
     mask = subject_mask(small, fb) if fb else None  # çizgi katmanı özneye odaklanır (arka plan gürültüsü soluklaşır)
+    tools = pencil_tools(plan, tone_stats(small, mask))  # tonlar öznenin içinden ölçülür (maske varsa)
     h, w = small.shape[:2]
     out = OUT_ROOT / a.id
     out.mkdir(parents=True, exist_ok=True)
@@ -103,12 +106,14 @@ def main(argv=None) -> int:
         "layers": {k: v[0] for k, v in layers.items()},
         "plan": json.loads(plan.model_dump_json()),
         "overlay": json.loads(pack.model_dump_json()),
+        "tools": json.loads(tools.model_dump_json()),
     }
     (out / "lesson.json").write_text(json.dumps(lesson, ensure_ascii=False, indent=1), encoding="utf-8")
 
     size_kb = sum(p.stat().st_size for p in out.iterdir()) // 1024
     print(f"Ders: {name} · {len(plan.steps)} adım · kontur: {sorted(contours)} · {w}x{h} · "
           f"odak maskesi: {'var' if mask is not None else 'yok'} · perspektif: {persp['vp'] if persp else 'yok'}")
+    print(f"Kalemler: {tools.materials[0] if tools.materials else '-'}")
     print(f"Yazıldı: {out.resolve()}  ({size_kb} KB)")
     ok = size_kb < 3000 and len(pack.steps) == len(plan.steps)
     print("TAMAM" if ok else "UYARI: boyut ya da adım sayısı beklenmedik")

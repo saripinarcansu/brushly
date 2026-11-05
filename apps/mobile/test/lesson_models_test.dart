@@ -48,5 +48,48 @@ void main() {
     expect(l.overlays.single.items.last.kind, 'gelecekte_eklenecek_tur');
     expect(l.overlays.single.chips.single.placement, 'above');
     expect(l.overlays.single.dimOutside, isNull);
+    expect(l.tools, isEmpty); // eski derslerde malzeme rehberi yok
+    expect(l.toolAt(0), isNull);
+  });
+
+  test('malzeme rehberi (tools) çözülür', () {
+    final l = Lesson.fromJson({
+      'id': 'x',
+      'image': {'width': 10, 'height': 10},
+      'layers': <String, dynamic>{},
+      'plan': {
+        'level': 'intermediate',
+        'technique': 'pencil',
+        'language': 'tr',
+        'materials': ['eski liste'],
+        'steps': [
+          {'index': 1, 'step_type': 'proportion'},
+          {'index': 2, 'step_type': 'value'},
+        ],
+      },
+      'overlay': {'steps': <dynamic>[]},
+      'tools': {
+        'materials': ['Kurşun kalemler: 2H, 2B, 8B', 'Silgi'],
+        'steps': [
+          {'step_index': 1, 'pencil': '2H', 'pressure': 'very_light', 'note': 'n', 'tones': <dynamic>[]},
+          {
+            'step_index': 2,
+            'pencil': '2B',
+            'pressure': 'medium',
+            'note': 'n',
+            'tones': [
+              {'tone': 'light', 'pencil': null},
+              {'tone': 'mid', 'pencil': '2B'},
+              {'tone': 'dark', 'pencil': '8B'},
+            ],
+          },
+        ],
+      },
+    });
+    expect(l.materials.first, startsWith('Kurşun kalemler'));
+    expect(l.toolAt(0)!.pencil, '2H');
+    expect(l.toolAt(1)!.tones['dark'], '8B');
+    expect(l.toolAt(1)!.tones['light'], isNull);
+    expect(l.toolAt(5), isNull);
   });
 }

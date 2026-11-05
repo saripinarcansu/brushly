@@ -1,4 +1,4 @@
-# BRUSHLY — PROJE DURUMU (STATE) · v2026-11-05f
+# BRUSHLY — PROJE DURUMU (STATE) · v2026-11-05g
 
 > Bu dosya projenin TEK doğruluk kaynağıdır. Yeni bir Claude sohbetine/hesabına bunu verirsen kaldığımız yerden devam edebilir.
 > Güncellerken dosyanın TAMAMI değiştirilir ("sonuna ekle" yöntemi kullanılmaz). Konum: `docs\STATE.md`.
@@ -47,6 +47,7 @@ Kullanıcı yalnız "nereye" değil "**neyle ve nasıl**" çizeceğini de öğre
 - **İlkeye uygun yapılış ("AI önerir, CV ölçer, kod hesaplar"):** kalem sertliği değer haritasından (açık bölge → H/HB, en koyu → 6B/8B) KODLA; renk tarifi fotoğraftaki hedef renkten ve sınırlı bir tüp setinden KODLA (boyalar ışık gibi karışmaz → pigment karışım modeli; hazır kütüphanelerin lisansı araştırılacak, ör. bazıları ticari kullanıma kapalı); fırça adım türünden KODLA. AI yalnız açıklama metnini yazar.
 - **Şema değişikliği (onaylı):** plan adımına `tools` alanı (kalem / fırça / renk tarifi). Malzeme listesi de kullanıcının elindekilere göre.
 - **Çocuk güvenliği:** çocuk modunda yağlı boya yerine suyla karışan boya; terebentin vb. çözücü önerilmez.
+- **1. parça YAPILDI (2026-11-05): kurşun kalem.** `backend/app/ai/tools/pencil.py` → `ToolPack` (rehber paketi gibi plana PARALEL; Plan şeması DEĞİŞMEDİ): adım başına `pencil` (yalnız yaygın set 2H/HB/2B/4B/6B/8B), `pressure` (very_light/light/medium/firm), `note`, ton adımında `tones` (açık/orta/koyu → kalem; açık null = kâğıdın beyazı). Kurallar: oran/kütle 2H çok hafif · yapı 2H hafif · kontur HB orta · ayrıntı 2B · doku 2B hafif · ton ve son adım fotoğrafın ölçülen tonlarından (`tone_stats`, maske varsa öznenin içi; en koyu %3 < .08 → 8B, < .16 → 6B, < .28 → 4B). Elindeki kalemler verilirse en yakına çekilir (`snap`; profil ekranına bağlanacak). Malzeme listesi kullanılan kalemlerden. Diğer teknikler şimdilik boş. Test: `python -m evals.check_tools`. `export_demo_lesson` lesson.json'a `tools` yazar; uygulamada adım kartında "Kalem" paneli (sertlik ölçeği, bastırma noktaları, açıklama) + ilk adımda "BU DERS İÇİN" listesi.
 - **Zamanlama (kullanıcıyla kararlaştırıldı):** önce uygulama uçtan uca çalışsın. Kalem sertliği (kolay) öğreticilik 3. turunda örnek derse; renk karışımı + fırça + teknik/malzeme soruları Phase 7'de (önce araştırma, sonra gerçek fotoğraflarla test).
 
 ---
@@ -149,6 +150,7 @@ API: `build_overlays(plan, analysis, contours=None, perspective=None) → Overla
 | `python -m evals.score_plans --dir evals\outputs\plans\plan_v2` | Plan karnesi |
 | `python -m evals.check_injection` | Birim testi (8 saldırı, 19 normal tabela) + 041–045 kayıtlarını denetler |
 | `python -m evals.check_notices` | Yükleme uyarısı kuralları |
+| `python -m evals.check_tools` | Malzeme rehberi: kalem önerisi kuralları (Bölüm 1.1) |
 | `python -m evals.overlay_preview --plan P --analysis A --image G` | HTML önizleme (`backend\outputs\overlay_preview\`); `--no-contour`, `--demo` |
 Golden set: 006 kedi, 001 kadın, 003 gölgeli portre, 005 çocuk, 011 dağ, 018 sokak, 024 meyve, 025 ayakkabı, 029 pasta (Türkçe "pasta" = kek; ad doğru), 040 yazılı.
 
@@ -289,6 +291,7 @@ Tüm ekranlarda `object-fit: cover` tam ekran arka plan; Flutter'da `Image.asset
   - **Kütüphane** (`/library`): `catalog.dart` (id + tür; `levelTr`, `techniqueTr`), tür filtresi (dersi olmayan tür → "yakında" kartı); kart bilgisi dersin kendi `lesson.json`'undan.
   - **Geçmiş** (`/history`): `features/history/data/history.dart` `historyProvider` (en yeni üstte; `lastStep`, `maxStep`, `total`); ders ekranı her adımda bildirir. "Devam et" → `/lesson/<id>?adim=N` (1'den sayılır). Şimdilik yalnız uygulama açıkken.
   - **Profil** (`/profile`, ana ekrandaki "C" avatarı da açar): seviye + teknik tercihi (`profileProvider`; yağlı boya/akrilik "yakında"), "Elindeki malzemeler" (yakında, Bölüm 1.1). Şimdilik yalnız uygulama açıkken; ders üretimine Phase 3+'ta bağlanacak.
+- **Kalem paneli:** `step_card.dart` `PencilPanel` (6 hücreli sertlik ölçeği, sarı çerçeve = bu adımın kalemi; ton adımında açık/orta/koyu etiketleri; 4 noktalı bastırma göstergesi). Model: `lesson_models.dart` `StepTool`, `Lesson.tools/materials/toolAt()`; `tools` yoksa (eski ders) panel görünmez.
 - Testler: `flutter analyze`, `flutter test` (widget: ana ekran → ders → ileri/geri/katman; model çözme; yükleme: onaysız geçilmez, onaylı seçim ekranı, metin kuralları; sekmeler: kütüphane/filtre/ders/geri/geçmiş/devam/profil; geçmiş kuralları). Uzun ekranlarda testte dokunmadan önce `ensureVisible`. Testte `BrushlyTheme.useGoogleFonts = false`; ders ekranında sürekli animasyon olduğu için `pumpAndSettle` yerine sabit `pump`. Dar ekran taşmalarına karşı satırlardaki metinler `Flexible` + ellipsis.
 
 ---

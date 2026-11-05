@@ -881,5 +881,87 @@
     "proximity_glow": true
    }
   ]
+ },
+ "tools": {
+  "version": "1.0",
+  "technique": "pencil",
+  "language": "tr",
+  "materials": [
+   "Kurşun kalemler: 2H, HB, 2B, 8B",
+   "Silgi",
+   "Hamur silgi",
+   "Çizim kağıdı"
+  ],
+  "steps": [
+   {
+    "step_index": 1,
+    "pencil": "2H",
+    "pressure": "very_light",
+    "note": "Çok hafif bastır: bu çizgiler yalnız yol gösterir, sonra silinecek.",
+    "tones": []
+   },
+   {
+    "step_index": 2,
+    "pencil": "2H",
+    "pressure": "very_light",
+    "note": "Çok hafif bastır: bu çizgiler yalnız yol gösterir, sonra silinecek.",
+    "tones": []
+   },
+   {
+    "step_index": 3,
+    "pencil": "2H",
+    "pressure": "light",
+    "note": "Hafif bastır; yardımcı çizgiler kesin hattan daha açık kalmalı.",
+    "tones": []
+   },
+   {
+    "step_index": 4,
+    "pencil": "HB",
+    "pressure": "medium",
+    "note": "Emin olduğun hatta biraz daha bastır; yardımcı çizgilerin üstünden geç.",
+    "tones": []
+   },
+   {
+    "step_index": 5,
+    "pencil": "2B",
+    "pressure": "medium",
+    "note": "Açıktan koyuya doğru katman katman çalış; en koyu yerleri en sona bırak. En parlak yerlerde kâğıdın beyazını bırak.",
+    "tones": [
+     {
+      "tone": "light",
+      "pencil": null
+     },
+     {
+      "tone": "mid",
+      "pencil": "2B"
+     },
+     {
+      "tone": "dark",
+      "pencil": "8B"
+     }
+    ]
+   },
+   {
+    "step_index": 6,
+    "pencil": "2B",
+    "pressure": "light",
+    "note": "Kalemi biraz yatır, kısa hafif vuruşlarla dokuyu ver.",
+    "tones": []
+   },
+   {
+    "step_index": 7,
+    "pencil": "2B",
+    "pressure": "medium",
+    "note": "Ucu sivri tut, kısa ve kontrollü çizgilerle çalış.",
+    "tones": []
+   },
+   {
+    "step_index": 8,
+    "pencil": "8B",
+    "pressure": "firm",
+    "note": "Hamur silgiyle parlak noktaları aç; en koyu vurguları 8B ile güçlendir.",
+    "tones": []
+   }
+  ]
  }
 }

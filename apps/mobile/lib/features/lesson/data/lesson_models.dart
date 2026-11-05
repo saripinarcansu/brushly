@@ -17,9 +17,13 @@ class Lesson {
     required this.steps,
     required this.overlays,
     required this.summary,
+    this.materials = const [],
+    this.tools = const [],
   });
 
   final String id, title, level, technique, language, summary;
+  final List<String> materials; // malzeme listesi (tools paketi varsa ondan, yoksa plandan)
+  final List<StepTool> tools; // adım adım malzeme rehberi (STATE 1.1); eski derslerde boş
   final int imageWidth, imageHeight;
   final Map<String, String> layers; // katman adı -> dosya adı
   final List<PlanStep> steps;
@@ -27,10 +31,19 @@ class Lesson {
 
   double get aspect => imageWidth / imageHeight;
 
+  /// [i]. adımın (0'dan) malzeme önerisi; yoksa null.
+  StepTool? toolAt(int i) {
+    for (final t in tools) {
+      if (t.stepIndex == i + 1) return t;
+    }
+    return null;
+  }
+
   factory Lesson.fromJson(Map<String, dynamic> j) {
     final plan = j['plan'] as Map<String, dynamic>;
     final overlay = j['overlay'] as Map<String, dynamic>;
     final image = j['image'] as Map<String, dynamic>;
+    final tools = j['tools'] as Map<String, dynamic>?;
     return Lesson(
       id: j['id'] as String,
       title: j['title'] as String? ?? '',
@@ -43,6 +56,8 @@ class Lesson {
       layers: (j['layers'] as Map<String, dynamic>).map((k, v) => MapEntry(k, v as String)),
       steps: (plan['steps'] as List).map((s) => PlanStep.fromJson(s as Map<String, dynamic>)).toList(),
       overlays: (overlay['steps'] as List).map((s) => StepOverlay.fromJson(s as Map<String, dynamic>)).toList(),
+      materials: ((tools?['materials'] ?? plan['materials']) as List? ?? const []).map((e) => e as String).toList(),
+      tools: ((tools?['steps'] as List?) ?? const []).map((e) => StepTool.fromJson(e as Map<String, dynamic>)).toList(),
     );
   }
 }
@@ -151,5 +166,27 @@ class GuideChip {
         index: j['index'] as String?,
         anchor: _nums(j['anchor']) ?? const [0.5, 0.5],
         placement: j['placement'] as String? ?? 'above',
+      );
+}
+
+/// Bir adımın malzeme önerisi (backend app/ai/tools/pencil.py `StepTool`).
+class StepTool {
+  StepTool({required this.stepIndex, this.pencil, this.pressure, this.note = '', this.tones = const {}});
+
+  final int stepIndex; // 1'den başlar
+  final String? pencil; // ör. "2H", "8B"; null = kalem önerisi yok
+  final String? pressure; // very_light | light | medium | firm
+  final String note;
+  final Map<String, String?> tones; // ton adımında: light/mid/dark -> kalem (null = kâğıdın beyazı)
+
+  factory StepTool.fromJson(Map<String, dynamic> j) => StepTool(
+        stepIndex: (j['step_index'] as num).toInt(),
+        pencil: j['pencil'] as String?,
+        pressure: j['pressure'] as String?,
+        note: j['note'] as String? ?? '',
+        tones: {
+          for (final t in (j['tones'] as List?) ?? const [])
+            (t as Map<String, dynamic>)['tone'] as String: t['pencil'] as String?,
+        },
       );
 }
