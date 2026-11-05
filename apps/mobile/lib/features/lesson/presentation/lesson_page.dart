@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/glass.dart';
 import '../../../core/widgets/paint_background.dart';
+import '../../history/data/history.dart';
 import '../data/lesson_models.dart';
 import '../data/lesson_repository.dart';
 import 'widgets/guide_layer.dart';
@@ -13,10 +14,12 @@ import 'widgets/guide_stage.dart';
 import 'widgets/step_card.dart';
 
 /// Adım ekranı (tasarım: Main.dc.html). Ders verisi lessonProvider'dan gelir.
+/// [initialStep] 0'dan başlar (Geçmiş'ten "kaldığın yerden devam": `/lesson/006?adim=3`).
 class LessonPage extends ConsumerWidget {
-  const LessonPage({super.key, required this.lessonId});
+  const LessonPage({super.key, required this.lessonId, this.initialStep = 0});
 
   final String lessonId;
+  final int initialStep;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -29,7 +32,12 @@ class LessonPage extends ConsumerWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
               child: lesson.when(
-                data: (l) => _LessonView(lesson: l, assetDir: ref.read(lessonRepositoryProvider).assetDir(lessonId)),
+                data: (l) => _LessonView(
+                  lesson: l,
+                  assetDir: ref.read(lessonRepositoryProvider).assetDir(lessonId),
+                  initialStep: initialStep,
+                  onStep: (i) => ref.read(historyProvider.notifier).visit(id: l.id, title: l.title, step: i, total: l.steps.length),
+                ),
                 loading: () => const Center(child: CircularProgressIndicator(color: BrushlyColors.sun)),
                 error: (e, _) => Center(
                   child: GlassPanel(
@@ -55,21 +63,32 @@ const _techTr = {
 };
 
 class _LessonView extends StatefulWidget {
-  const _LessonView({required this.lesson, required this.assetDir});
+  const _LessonView({required this.lesson, required this.assetDir, required this.initialStep, required this.onStep});
 
   final Lesson lesson;
   final String assetDir;
+  final int initialStep;
+  final ValueChanged<int> onStep; // Geçmiş'e "bu adımdayım" bildirir
 
   @override
   State<_LessonView> createState() => _LessonViewState();
 }
 
 class _LessonViewState extends State<_LessonView> {
-  int _index = 0;
+  late int _index = widget.initialStep.clamp(0, widget.lesson.steps.length - 1);
   GuideLayerChoice? _layerOverride; // null = adımın kendi katmanı
   bool _guidesOn = true;
 
   Lesson get l => widget.lesson;
+
+  @override
+  void initState() {
+    super.initState();
+    // Çizim (build) sırasında başka bir durumu değiştirmemek için bir sonraki kareye bırakılır.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onStep(_index);
+    });
+  }
 
   GuideLayerChoice _defaultLayer(String guideLayer) => switch (guideLayer) {
         'lineart_main' || 'lineart_detail' => GuideLayerChoice.line,
@@ -77,10 +96,13 @@ class _LessonViewState extends State<_LessonView> {
         _ => GuideLayerChoice.reference,
       };
 
-  void _go(int i) => setState(() {
-        _index = i.clamp(0, l.steps.length - 1);
-        _layerOverride = null; // yeni adımda o adımın önerdiği katmana dön
-      });
+  void _go(int i) {
+    setState(() {
+      _index = i.clamp(0, l.steps.length - 1);
+      _layerOverride = null; // yeni adımda o adımın önerdiği katmana dön
+    });
+    widget.onStep(_index);
+  }
 
   void _soon(String what) => ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
@@ -100,7 +122,7 @@ class _LessonViewState extends State<_LessonView> {
             title: l.title,
             subtitle: '${_levelTr[l.level] ?? l.level.toUpperCase()} · ${_techTr[l.technique] ?? l.technique.toUpperCase()}',
             guidesOn: _guidesOn,
-            onBack: () => context.go('/'),
+            onBack: () => context.canPop() ? context.pop() : context.go('/'), // Kütüphane/Geçmiş'ten geldiyse oraya döner
             onToggleGuides: () => setState(() => _guidesOn = !_guidesOn),
           ),
           const SizedBox(height: 10),

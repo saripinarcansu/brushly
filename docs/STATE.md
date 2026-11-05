@@ -1,4 +1,4 @@
-# BRUSHLY — PROJE DURUMU (STATE) · v2026-11-05e
+# BRUSHLY — PROJE DURUMU (STATE) · v2026-11-05f
 
 > Bu dosya projenin TEK doğruluk kaynağıdır. Yeni bir Claude sohbetine/hesabına bunu verirsen kaldığımız yerden devam edebilir.
 > Güncellerken dosyanın TAMAMI değiştirilir ("sonuna ekle" yöntemi kullanılmaz). Konum: `docs\STATE.md`.
@@ -80,7 +80,7 @@ Kullanıcı yalnız "nereye" değil "**neyle ve nasıl**" çizeceğini de öğre
 | 0 | Mimari / karar | ✅ bitti |
 | 0.5 | AI/CV Kalite Laboratuvarı | ✅ bitti (`lab-v1`); öğreticilik iyileştirmeleri sürecek (Bölüm 4.7) |
 | 1 | Flutter iskeleti | ✅ bitti (Bölüm 9) |
-| **2** | **UI / tasarım sistemi** | 🟡 ana ekran + adım ekranı (örnek dersle) + yükleme uyarısı ekranı çalışıyor (Bölüm 9) |
+| **2** | **UI / tasarım sistemi** | 🟡 ana ekran, adım ekranı, yükleme uyarısı, Kütüphane / Geçmiş / Profil sekmeleri çalışıyor (Bölüm 9) |
 | 3+4 | FastAPI + PostgreSQL | ⏳ |
 | 5 | Yükleme (uyarı metni hazır: `app/core/notices.py`) | ⏳ |
 | 6 | AI analiz (yayın sağlayıcısı + yaş kararı, Bölüm 2.1) | ⏳ |
@@ -271,7 +271,7 @@ Tüm ekranlarda `object-fit: cover` tam ekran arka plan; Flutter'da `Image.asset
 
 ## 7. SIRADAKİ ADIMLAR (öneri sırası)
 1. **Phase 2 kalanları** (aşağıda 2.); öğreticilik 3. turu (Bölüm 4.7 kalanlar) araya serpiştirilir — sonuç doğrudan uygulamada (`export_demo_lesson` → `flutter run -d chrome`) görülür.
-2. Phase 2 kalanları: Yardım AI / "Çizimimi kontrol et" yer tutucuları, kütüphane/geçmiş/profil sekmeleri, `material_ui` geçişi (Bölüm 9). (Yükleme uyarısı ekranı yapıldı.)
+2. Phase 2 kalanları: Yardım AI / "Çizimimi kontrol et" yer tutucuları (şimdilik "yakında" bildirimi), kalıcı saklama kararı (geçmiş/tercihler; yerel paket mi, Phase 3 sunucusu mu), `material_ui` geçişi (Bölüm 9). (Yükleme uyarısı ve sekmeler yapıldı.)
 3. Phase 3+4: FastAPI + PostgreSQL; `LessonRepository` sunucudan okuyacak (arayüz aynı).
 4. Phase 6'dan önce: Bölüm 2.1 (yaş + sağlayıcı + hukuk). Gerçek telefon testi: Samsung A24 (USB hata ayıklama kurulumu o zaman).
 
@@ -282,10 +282,14 @@ Tüm ekranlarda `object-fit: cover` tam ekran arka plan; Flutter'da `Image.asset
 - Paketler (`flutter pub add` ile): flutter_riverpod 3.4.3, go_router 18.1.3, dio 5.11.1, google_fonts 9.0.0. freezed/json_serializable henüz yok (modeller elle).
 - **ÖNEMLİ — material_ui:** Flutter 3.47'de Material/Cupertino ayrı paketlere (`material_ui`, `cupertino_ui`) taşınıyor; uygulama şimdilik `package:flutter/material.dart` kullanıyor. `google_fonts` 9 ise `material_ui` tiplerini kullanıyor → `GoogleFonts.*TextTheme()` KULLANILMAZ (tip uyuşmazlığı); yalnız `GoogleFonts.inter().fontFamily` ve `GoogleFonts.jetBrainsMono(textStyle:)`. Tam geçiş (`dart fix --apply --code=migrate_design_widgets`) go_router vb. hazır olunca ayrı adımda.
 - Yapı: `lib/core/theme/{tokens,app_theme}.dart` (tokens.json'dan), `lib/core/widgets/{glass,paint_background}.dart` (GlassPanel, GlassPill, CtaButton, tuval arka planı), `lib/core/router/app_router.dart` (`/`, `/lesson/:id`), `lib/features/home/...` (ana ekran), `lib/features/lesson/data/{lesson_models,lesson_repository}.dart`, `lib/features/lesson/presentation/{lesson_page.dart, widgets/guide_painter|guide_stage|step_card|guide_layer.dart}`.
-- **Örnek ders:** `backend/evals/export_demo_lesson.py` bir lab dersini `apps/mobile/assets/demo/<id>/` klasörüne yazar (`lesson.json` = plan + overlay, + photo/faded_reference/lineart_main/lineart_detail/value_map). Şu an 006 kedi. Yeni ders eklenirse `pubspec.yaml` assets listesine klasör eklenir.
+- **Örnek dersler:** `backend/evals/export_demo_lesson.py` bir lab dersini `apps/mobile/assets/demo/<id>/` klasörüne yazar (`lesson.json` = plan + overlay, + photo/faded_reference/lineart_main/lineart_detail/value_map). Şu an 006 "Tekir Kedi", 018 "Taş Sokak" (perspektif), 011 "Karlı Dağ". Yeni ders: export + `pubspec.yaml` assets listesine klasör + `lib/features/library/data/catalog.dart`'a satır.
 - **GuidePainter:** çift vuruş (beyaz zeminli Çizgi/Boş katmanında üst çizgi kehribar), kesik çizgi, çizilme animasyonu (1.1 sn), odak konturunda ışık akışı (3.6 sn), yakınlık ışıltısı (86 px), birikimli soluk çizgiler (STATE 4.7 kuralı), karartma, ton şeridi, koyu cam etiketler; bilinmeyen öge türü atlanır; noktasız kontur çizilmez. Hareketi azalt ayarında animasyon kapalı.
 - **Yükleme uyarısı:** `lib/features/upload/data/upload_notice.dart` (`notices.py` metinlerinin kopyası + `NoticeBullet.good`; `kUploadTier = 'free_lab'`; `uploadAckProvider` onay durumu — şimdilik yalnız uygulama açıkken hatırlanır, kalıcı saklama ve sunucu Phase 3), `lib/features/upload/presentation/upload_page.dart`. Ana ekranda "Fotoğraf çek" ve "Görsel yükle" → `/upload`; "Kütüphane" → "yakında". `CtaButton.onPressed` null olabilir (soluk, basılamaz).
-- Testler: `flutter analyze`, `flutter test` (widget: ana ekran → ders → ileri/geri/katman; model çözme; yükleme: onaysız geçilmez, onaylı seçim ekranı, metin kuralları). Testte `BrushlyTheme.useGoogleFonts = false`; ders ekranında sürekli animasyon olduğu için `pumpAndSettle` yerine sabit `pump`. Dar ekran taşmalarına karşı satırlardaki metinler `Flexible` + ellipsis.
+- **Sekmeler:** `lib/core/widgets/tab_bar.dart` (`BrushlyTab` enum: rota/simge/etiket; `Key('tab_<ad>')`), `tab_page.dart` (`TabPage` ortak iskelet + `EmptyCard`). Sekme geçişi `context.go`, sekmeden derse `context.push` (ders ekranında geri = `pop`, yoksa `/`).
+  - **Kütüphane** (`/library`): `catalog.dart` (id + tür; `levelTr`, `techniqueTr`), tür filtresi (dersi olmayan tür → "yakında" kartı); kart bilgisi dersin kendi `lesson.json`'undan.
+  - **Geçmiş** (`/history`): `features/history/data/history.dart` `historyProvider` (en yeni üstte; `lastStep`, `maxStep`, `total`); ders ekranı her adımda bildirir. "Devam et" → `/lesson/<id>?adim=N` (1'den sayılır). Şimdilik yalnız uygulama açıkken.
+  - **Profil** (`/profile`, ana ekrandaki "C" avatarı da açar): seviye + teknik tercihi (`profileProvider`; yağlı boya/akrilik "yakında"), "Elindeki malzemeler" (yakında, Bölüm 1.1). Şimdilik yalnız uygulama açıkken; ders üretimine Phase 3+'ta bağlanacak.
+- Testler: `flutter analyze`, `flutter test` (widget: ana ekran → ders → ileri/geri/katman; model çözme; yükleme: onaysız geçilmez, onaylı seçim ekranı, metin kuralları; sekmeler: kütüphane/filtre/ders/geri/geçmiş/devam/profil; geçmiş kuralları). Uzun ekranlarda testte dokunmadan önce `ensureVisible`. Testte `BrushlyTheme.useGoogleFonts = false`; ders ekranında sürekli animasyon olduğu için `pumpAndSettle` yerine sabit `pump`. Dar ekran taşmalarına karşı satırlardaki metinler `Flexible` + ellipsis.
 
 ---
 

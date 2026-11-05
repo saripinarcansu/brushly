@@ -1,0 +1,920 @@
+{
+ "id": "018",
+ "title": "Taş Sokak",
+ "source_file": "018_architecture_sokak",
+ "level": "intermediate",
+ "technique": "pencil",
+ "language": "tr",
+ "image": {
+  "width": 720,
+  "height": 1080
+ },
+ "layers": {
+  "photo": "photo.jpg",
+  "faded_reference": "faded_reference.jpg",
+  "lineart_main": "lineart_main.png",
+  "lineart_detail": "lineart_detail.png",
+  "value_map": "value_map.jpg"
+ },
+ "plan": {
+  "schema_version": "1.0",
+  "level": "intermediate",
+  "technique": "pencil",
+  "language": "tr",
+  "mode": "scene",
+  "source": "fallback",
+  "summary": "Mimari çizimi: referans görseli, basit şekillerden başlayarak adım adım çizmeyi öğreneceksin.",
+  "materials": [
+   "Kurşun kalem (HB ve 4B)",
+   "Silgi",
+   "Çizim kağıdı",
+   "Cetvel (isteğe bağlı)"
+  ],
+  "steps": [
+   {
+    "index": 1,
+    "title": "Çerçeveyi çiz",
+    "instruction": "Kağıdına, referansla aynı oranda bir dikdörtgen çerçeve çiz. Sonra çerçevenin ortasından bir dikey ve bir yatay hafif çizgi geçir. Bu çizgiler her şeyi doğru yere koymana yardım eder.",
+    "step_type": "proportion",
+    "guide_layer": "faded_reference",
+    "focus_object_ids": [],
+    "tip": "Çizgileri o kadar hafif çiz ki gerekirse kolayca silinsin.",
+    "common_mistake": "Çerçeveyi kağıda çok küçük çizmek; kağıdın çoğunu kullan."
+   },
+   {
+    "index": 2,
+    "title": "Ana şekilleri yerleştir",
+    "instruction": "Çerçeve içinde görselin büyük alanları için çok hafif ve basit şekiller çiz (daire, oval, dikdörtgen gibi). Henüz ayrıntı yok, sadece büyüklük ve yer.",
+    "step_type": "block_in",
+    "guide_layer": "faded_reference",
+    "focus_object_ids": [
+     "obj_2",
+     "obj_3",
+     "obj_4"
+    ],
+    "tip": "Gözlerini kısıp bakınca gördüğün büyük şekli çiz.",
+    "common_mistake": "Daha ilk adımda ayrıntıya girmek."
+   },
+   {
+    "index": 3,
+    "title": "Diğer parçaları yerleştir",
+    "instruction": "Öne çıkan öğeler için de basit şekiller ekle. Ana şekle göre nerede durduklarına ve ne kadar büyük olduklarına dikkat et.",
+    "step_type": "block_in",
+    "guide_layer": "faded_reference",
+    "focus_object_ids": [
+     "obj_2",
+     "obj_3",
+     "obj_4"
+    ],
+    "tip": "Parçaları birbirine göre karşılaştır: hangisi daha büyük, hangisi daha yukarıda?",
+    "common_mistake": "Parçaları ana şekilden bağımsız, rastgele yerlere koymak."
+   },
+   {
+    "index": 4,
+    "title": "İç çizgileri ekle",
+    "instruction": "Görselin büyük alanları içindeki ana çizgileri ve bölümleri hafifçe ekle: orta hatlar, eğimler, birleşme yerleri. Şekilleri birbirine bağla.",
+    "step_type": "structure",
+    "guide_layer": "lineart_main",
+    "focus_object_ids": [
+     "obj_2",
+     "obj_3",
+     "obj_4"
+    ],
+    "tip": "Önce düz ve uzun çizgiler, sonra eğriler.",
+    "common_mistake": "Çizgileri çok koyu basmak; hâlâ ince taslak aşamasındasın."
+   },
+   {
+    "index": 5,
+    "title": "Dış çizgiyi netleştir",
+    "instruction": "Hafif şekillerin üstünden giderek görselin büyük alanları için gerçek dış çizgiyi çiz. Çizgiyi tek hamlede değil, kısa parçalar hâlinde ilerlet ve sık sık referansa bak.",
+    "step_type": "contour",
+    "guide_layer": "lineart_main",
+    "focus_object_ids": [
+     "obj_2",
+     "obj_3",
+     "obj_4"
+    ],
+    "tip": "Çizgiyi çizerken kağıda değil referansa bak; elin onu takip eder.",
+    "common_mistake": "Aynı çizgiyi defalarca kalın kalın tekrarlamak."
+   },
+   {
+    "index": 6,
+    "title": "Büyük ayrıntıları ekle",
+    "instruction": "Gözüne ilk çarpan ayrıntıları ekle: belirgin çizgiler, desenler, büyük işaretler. Küçük ayrıntıları sonraya bırakıyoruz.",
+    "step_type": "detail",
+    "guide_layer": "lineart_detail",
+    "focus_object_ids": [
+     "obj_2",
+     "obj_3",
+     "obj_4"
+    ],
+    "tip": "Önce büyük ayrıntılar, çünkü küçükler onlara göre yerleşir.",
+    "common_mistake": "Ayrıntıları bütüne bakmadan, tek tek eklemek."
+   },
+   {
+    "index": 7,
+    "title": "Koyu tonları ekle",
+    "instruction": "Gölge zamanı: Işık yukarıdan geliyor. En koyu bölgelerden başla, gölgeleri ışığa göre ekle. Sonra orta tonlara geç; en açık yerleri kağıdın rengi bırak.",
+    "step_type": "value",
+    "guide_layer": "value_map",
+    "focus_object_ids": [
+     "obj_2",
+     "obj_3",
+     "obj_4"
+    ],
+    "tip": "Tonları yavaş yavaş koyulaştır; açmak zor, koyulaştırmak kolaydır.",
+    "common_mistake": "Her yeri aynı koyulukta boyamak."
+   },
+   {
+    "index": 8,
+    "title": "Son rötuşlar",
+    "instruction": "Çizimi biraz uzaktan referansla karşılaştır. En önemli yerlerde kontrastı artır, istemediğin çizgileri sil. Bitirmek için acele etme.",
+    "step_type": "finish",
+    "guide_layer": "none",
+    "focus_object_ids": [],
+    "tip": "Birkaç dakika ara verip taze gözle bak.",
+    "common_mistake": "Sürekli düzeltip çizimi yormak; ne zaman bırakacağını bil."
+   }
+  ],
+  "analysis_ref": {
+   "image_sha256": "11e0d5c532e4590602d41760bcc1dbeece90517be82d7bef79d09a1faf8753e6",
+   "analysis_prompt_version": "analysis_v2",
+   "analysis_schema_version": "1.1"
+  }
+ },
+ "overlay": {
+  "version": "1.0",
+  "language": "tr",
+  "steps": [
+   {
+    "step_index": 1,
+    "step_type": "proportion",
+    "guide_layer": "faded_reference",
+    "items": [
+     {
+      "kind": "grid_thirds",
+      "object_id": null,
+      "style": "solid",
+      "emphasis": "soft",
+      "bbox": [
+       0.0,
+       0.0,
+       1.0,
+       1.0
+      ],
+      "center": null,
+      "radii": null,
+      "points": null,
+      "text": null
+     },
+     {
+      "kind": "focus_node",
+      "object_id": null,
+      "style": "solid",
+      "emphasis": "focus",
+      "bbox": null,
+      "center": [
+       0.5,
+       0.7
+      ],
+      "radii": null,
+      "points": null,
+      "text": null
+     }
+    ],
+    "chips": [
+     {
+      "text": "Odak noktası",
+      "index": "01",
+      "anchor": [
+       0.5,
+       0.7
+      ],
+      "placement": "above"
+     }
+    ],
+    "dim_outside": null,
+    "tone_strip": false,
+    "proximity_glow": true
+   },
+   {
+    "step_index": 2,
+    "step_type": "block_in",
+    "guide_layer": "faded_reference",
+    "items": [
+     {
+      "kind": "box_handles",
+      "object_id": "obj_2",
+      "style": "solid",
+      "emphasis": "normal",
+      "bbox": [
+       0.0,
+       0.0,
+       0.354,
+       0.814
+      ],
+      "center": null,
+      "radii": null,
+      "points": null,
+      "text": null
+     },
+     {
+      "kind": "box_handles",
+      "object_id": "obj_3",
+      "style": "solid",
+      "emphasis": "normal",
+      "bbox": [
+       0.516,
+       0.0,
+       1.0,
+       0.976
+      ],
+      "center": null,
+      "radii": null,
+      "points": null,
+      "text": null
+     },
+     {
+      "kind": "contour_trace",
+      "object_id": "obj_4",
+      "style": "dashed",
+      "emphasis": "soft",
+      "bbox": [
+       0.172,
+       0.668,
+       0.999,
+       1.0
+      ],
+      "center": null,
+      "radii": null,
+      "points": [
+       [
+        0.7588,
+        0.9863
+       ],
+       [
+        0.7912,
+        0.8748
+       ],
+       [
+        0.5853,
+        0.7671
+       ],
+       [
+        0.5676,
+        0.6497
+       ],
+       [
+        0.3441,
+        0.6243
+       ],
+       [
+        0.3382,
+        0.7299
+       ],
+       [
+        0.1353,
+        0.8043
+       ],
+       [
+        0.1235,
+        0.9628
+       ]
+      ],
+      "text": null
+     }
+    ],
+    "chips": [
+     {
+      "text": "sol bina cephe",
+      "index": "01",
+      "anchor": [
+       0.172,
+       0.035
+      ],
+      "placement": "right"
+     },
+     {
+      "text": "sağ bina cephe",
+      "index": "02",
+      "anchor": [
+       0.763,
+       0.08
+      ],
+      "placement": "below"
+     },
+     {
+      "text": "arnavut kaldırımlı sokak",
+      "index": "03",
+      "anchor": [
+       0.5855,
+       0.668
+      ],
+      "placement": "above"
+     }
+    ],
+    "dim_outside": null,
+    "tone_strip": false,
+    "proximity_glow": true
+   },
+   {
+    "step_index": 3,
+    "step_type": "block_in",
+    "guide_layer": "faded_reference",
+    "items": [
+     {
+      "kind": "box_handles",
+      "object_id": "obj_2",
+      "style": "solid",
+      "emphasis": "normal",
+      "bbox": [
+       0.0,
+       0.0,
+       0.354,
+       0.814
+      ],
+      "center": null,
+      "radii": null,
+      "points": null,
+      "text": null
+     },
+     {
+      "kind": "box_handles",
+      "object_id": "obj_3",
+      "style": "solid",
+      "emphasis": "normal",
+      "bbox": [
+       0.516,
+       0.0,
+       1.0,
+       0.976
+      ],
+      "center": null,
+      "radii": null,
+      "points": null,
+      "text": null
+     },
+     {
+      "kind": "contour_trace",
+      "object_id": "obj_4",
+      "style": "dashed",
+      "emphasis": "soft",
+      "bbox": [
+       0.172,
+       0.668,
+       0.999,
+       1.0
+      ],
+      "center": null,
+      "radii": null,
+      "points": [
+       [
+        0.7588,
+        0.9863
+       ],
+       [
+        0.7912,
+        0.8748
+       ],
+       [
+        0.5853,
+        0.7671
+       ],
+       [
+        0.5676,
+        0.6497
+       ],
+       [
+        0.3441,
+        0.6243
+       ],
+       [
+        0.3382,
+        0.7299
+       ],
+       [
+        0.1353,
+        0.8043
+       ],
+       [
+        0.1235,
+        0.9628
+       ]
+      ],
+      "text": null
+     }
+    ],
+    "chips": [
+     {
+      "text": "sol bina cephe",
+      "index": "01",
+      "anchor": [
+       0.172,
+       0.035
+      ],
+      "placement": "right"
+     },
+     {
+      "text": "sağ bina cephe",
+      "index": "02",
+      "anchor": [
+       0.763,
+       0.08
+      ],
+      "placement": "below"
+     },
+     {
+      "text": "arnavut kaldırımlı sokak",
+      "index": "03",
+      "anchor": [
+       0.5855,
+       0.668
+      ],
+      "placement": "above"
+     }
+    ],
+    "dim_outside": null,
+    "tone_strip": false,
+    "proximity_glow": true
+   },
+   {
+    "step_index": 4,
+    "step_type": "structure",
+    "guide_layer": "lineart_main",
+    "items": [
+     {
+      "kind": "axis_line",
+      "object_id": null,
+      "style": "dashed",
+      "emphasis": "normal",
+      "bbox": null,
+      "center": null,
+      "radii": null,
+      "points": [
+       [
+        0.4653,
+        0.6327
+       ],
+       [
+        0.0,
+        0.0
+       ]
+      ],
+      "text": null
+     },
+     {
+      "kind": "axis_line",
+      "object_id": null,
+      "style": "dashed",
+      "emphasis": "normal",
+      "bbox": null,
+      "center": null,
+      "radii": null,
+      "points": [
+       [
+        0.4653,
+        0.6327
+       ],
+       [
+        0.1456,
+        0.0
+       ]
+      ],
+      "text": null
+     },
+     {
+      "kind": "axis_line",
+      "object_id": null,
+      "style": "dashed",
+      "emphasis": "normal",
+      "bbox": null,
+      "center": null,
+      "radii": null,
+      "points": [
+       [
+        0.4653,
+        0.6327
+       ],
+       [
+        0.5901,
+        0.0
+       ]
+      ],
+      "text": null
+     },
+     {
+      "kind": "axis_line",
+      "object_id": null,
+      "style": "dashed",
+      "emphasis": "normal",
+      "bbox": null,
+      "center": null,
+      "radii": null,
+      "points": [
+       [
+        0.4653,
+        0.6327
+       ],
+       [
+        1.0,
+        0.0
+       ]
+      ],
+      "text": null
+     },
+     {
+      "kind": "axis_line",
+      "object_id": null,
+      "style": "dashed",
+      "emphasis": "normal",
+      "bbox": null,
+      "center": null,
+      "radii": null,
+      "points": [
+       [
+        0.4653,
+        0.6327
+       ],
+       [
+        1.0,
+        0.1915
+       ]
+      ],
+      "text": null
+     },
+     {
+      "kind": "axis_line",
+      "object_id": null,
+      "style": "dashed",
+      "emphasis": "normal",
+      "bbox": null,
+      "center": null,
+      "radii": null,
+      "points": [
+       [
+        0.4653,
+        0.6327
+       ],
+       [
+        1.0,
+        0.3313
+       ]
+      ],
+      "text": null
+     },
+     {
+      "kind": "axis_line",
+      "object_id": null,
+      "style": "dashed",
+      "emphasis": "normal",
+      "bbox": null,
+      "center": null,
+      "radii": null,
+      "points": [
+       [
+        0.4653,
+        0.6327
+       ],
+       [
+        1.0,
+        1.0
+       ]
+      ],
+      "text": null
+     },
+     {
+      "kind": "axis_line",
+      "object_id": null,
+      "style": "dashed",
+      "emphasis": "normal",
+      "bbox": null,
+      "center": null,
+      "radii": null,
+      "points": [
+       [
+        0.4653,
+        0.6327
+       ],
+       [
+        0.0,
+        1.0
+       ]
+      ],
+      "text": null
+     },
+     {
+      "kind": "horizon_line",
+      "object_id": null,
+      "style": "dashed",
+      "emphasis": "normal",
+      "bbox": null,
+      "center": null,
+      "radii": null,
+      "points": [
+       [
+        0.02,
+        0.6327
+       ],
+       [
+        0.98,
+        0.6327
+       ]
+      ],
+      "text": null
+     },
+     {
+      "kind": "focus_node",
+      "object_id": null,
+      "style": "solid",
+      "emphasis": "focus",
+      "bbox": null,
+      "center": [
+       0.4653,
+       0.6327
+      ],
+      "radii": null,
+      "points": null,
+      "text": null
+     }
+    ],
+    "chips": [
+     {
+      "text": "göz hizası",
+      "index": null,
+      "anchor": [
+       0.98,
+       0.6327
+      ],
+      "placement": "left"
+     },
+     {
+      "text": "kaçış noktası",
+      "index": null,
+      "anchor": [
+       0.4653,
+       0.6327
+      ],
+      "placement": "left"
+     }
+    ],
+    "dim_outside": null,
+    "tone_strip": false,
+    "proximity_glow": true
+   },
+   {
+    "step_index": 5,
+    "step_type": "contour",
+    "guide_layer": "lineart_main",
+    "items": [
+     {
+      "kind": "box_handles",
+      "object_id": "obj_3",
+      "style": "solid",
+      "emphasis": "soft",
+      "bbox": [
+       0.516,
+       0.0,
+       1.0,
+       0.976
+      ],
+      "center": null,
+      "radii": null,
+      "points": null,
+      "text": null
+     }
+    ],
+    "chips": [
+     {
+      "text": "dış hattı bu bölgede çiz",
+      "index": null,
+      "anchor": [
+       0.639,
+       0.0
+      ],
+      "placement": "below"
+     }
+    ],
+    "dim_outside": [
+     0.0,
+     0.0,
+     1.0,
+     1.0
+    ],
+    "tone_strip": false,
+    "proximity_glow": true
+   },
+   {
+    "step_index": 6,
+    "step_type": "detail",
+    "guide_layer": "lineart_detail",
+    "items": [
+     {
+      "kind": "box_handles",
+      "object_id": "obj_2",
+      "style": "solid",
+      "emphasis": "soft",
+      "bbox": [
+       0.0,
+       0.0,
+       0.354,
+       0.814
+      ],
+      "center": null,
+      "radii": null,
+      "points": null,
+      "text": null
+     },
+     {
+      "kind": "box_handles",
+      "object_id": "obj_3",
+      "style": "solid",
+      "emphasis": "soft",
+      "bbox": [
+       0.516,
+       0.0,
+       1.0,
+       0.976
+      ],
+      "center": null,
+      "radii": null,
+      "points": null,
+      "text": null
+     },
+     {
+      "kind": "box_handles",
+      "object_id": "obj_4",
+      "style": "solid",
+      "emphasis": "soft",
+      "bbox": [
+       0.162,
+       0.658,
+       1.0,
+       1.0
+      ],
+      "center": null,
+      "radii": null,
+      "points": null,
+      "text": null
+     }
+    ],
+    "chips": [
+     {
+      "text": "buraya odaklan",
+      "index": null,
+      "anchor": [
+       0.5,
+       0.0
+      ],
+      "placement": "below"
+     }
+    ],
+    "dim_outside": [
+     0.0,
+     0.0,
+     1.0,
+     1.0
+    ],
+    "tone_strip": false,
+    "proximity_glow": true
+   },
+   {
+    "step_index": 7,
+    "step_type": "value",
+    "guide_layer": "value_map",
+    "items": [
+     {
+      "kind": "light_arrow",
+      "object_id": null,
+      "style": "solid",
+      "emphasis": "focus",
+      "bbox": null,
+      "center": null,
+      "radii": null,
+      "points": [
+       [
+        0.5,
+        0.08
+       ],
+       [
+        0.5,
+        0.311
+       ]
+      ],
+      "text": null
+     }
+    ],
+    "chips": [
+     {
+      "text": "ışık yönü",
+      "index": null,
+      "anchor": [
+       0.5,
+       0.08
+      ],
+      "placement": "left"
+     }
+    ],
+    "dim_outside": null,
+    "tone_strip": true,
+    "proximity_glow": true
+   },
+   {
+    "step_index": 8,
+    "step_type": "finish",
+    "guide_layer": "none",
+    "items": [
+     {
+      "kind": "corner_marks",
+      "object_id": null,
+      "style": "solid",
+      "emphasis": "normal",
+      "bbox": [
+       0.03,
+       0.03,
+       0.97,
+       0.97
+      ],
+      "center": null,
+      "radii": null,
+      "points": null,
+      "text": null
+     },
+     {
+      "kind": "check_nodes",
+      "object_id": null,
+      "style": "solid",
+      "emphasis": "normal",
+      "bbox": null,
+      "center": [
+       0.22,
+       0.9
+      ],
+      "radii": null,
+      "points": null,
+      "text": "1"
+     },
+     {
+      "kind": "check_nodes",
+      "object_id": null,
+      "style": "solid",
+      "emphasis": "normal",
+      "bbox": null,
+      "center": [
+       0.5,
+       0.9
+      ],
+      "radii": null,
+      "points": null,
+      "text": "2"
+     },
+     {
+      "kind": "check_nodes",
+      "object_id": null,
+      "style": "solid",
+      "emphasis": "normal",
+      "bbox": null,
+      "center": [
+       0.78,
+       0.9
+      ],
+      "radii": null,
+      "points": null,
+      "text": "3"
+     }
+    ],
+    "chips": [
+     {
+      "text": "oran",
+      "index": "01",
+      "anchor": [
+       0.22,
+       0.9
+      ],
+      "placement": "above"
+     },
+     {
+      "text": "kenar",
+      "index": "02",
+      "anchor": [
+       0.5,
+       0.9
+      ],
+      "placement": "above"
+     },
+     {
+      "text": "ton",
+      "index": "03",
+      "anchor": [
+       0.78,
+       0.9
+      ],
+      "placement": "above"
+     }
+    ],
+    "dim_outside": null,
+    "tone_strip": false,
+    "proximity_glow": true
+   }
+  ]
+ }
+}

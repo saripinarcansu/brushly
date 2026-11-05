@@ -5,6 +5,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/glass.dart';
 import '../../../core/widgets/paint_background.dart';
+import '../../../core/widgets/tab_bar.dart';
 
 /// Ana ekran (tasarım: Ana.dc.html / previews/ana.jpg).
 /// Şimdilik sabit örnek veri; Phase 3+'ta sunucudan gelecek.
@@ -33,7 +34,7 @@ class HomePage extends StatelessWidget {
                     SizedBox(height: 12),
                     _QuickActions(),
                     SizedBox(height: 12),
-                    _BottomTabs(),
+                    BrushlyTabBar(current: BrushlyTab.home),
                   ],
                 ),
               ),
@@ -70,15 +71,18 @@ class _TopBar extends StatelessWidget {
             leading: Icon(Icons.local_fire_department_rounded, size: 16, color: BrushlyColors.amber),
           ),
           const SizedBox(width: 10),
-          Container(
-            width: 44,
-            height: 44,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(colors: [BrushlyColors.ctaTop, BrushlyColors.ctaBottom], begin: Alignment.topLeft, end: Alignment.bottomRight),
+          GestureDetector(
+            onTap: () => context.go('/profile'),
+            child: Container(
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(colors: [BrushlyColors.ctaTop, BrushlyColors.ctaBottom], begin: Alignment.topLeft, end: Alignment.bottomRight),
+              ),
+              child: const Text('C', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: BrushlyColors.ctaText)),
             ),
-            child: const Text('C', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: BrushlyColors.ctaText)),
           ),
         ],
       ),
@@ -248,50 +252,7 @@ class _QuickActions extends StatelessWidget {
       const SizedBox(width: 10),
       tile(Icons.upload_rounded, 'Görsel yükle', () => context.go('/upload')),
       const SizedBox(width: 10),
-      tile(Icons.grid_view_rounded, 'Kütüphane', () => ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('Kütüphane yakında geliyor.'), behavior: SnackBarBehavior.floating))),
+      tile(Icons.grid_view_rounded, 'Kütüphane', () => context.go('/library')),
     ]);
-  }
-}
-
-class _BottomTabs extends StatelessWidget {
-  const _BottomTabs();
-
-  @override
-  Widget build(BuildContext context) {
-    Widget tab(IconData icon, String label, {bool active = false}) => Expanded(
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            decoration: active
-                ? BoxDecoration(
-                    borderRadius: BorderRadius.circular(BrushlyRadii.pill),
-                    gradient: const LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [BrushlyColors.ctaTop, BrushlyColors.ctaMid, BrushlyColors.ctaBottom],
-                    ),
-                  )
-                : null,
-            child: Column(children: [
-              Icon(icon, size: 24, color: active ? BrushlyColors.ctaText : BrushlyColors.inkMuted),
-              const SizedBox(height: 2),
-              Text(label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, color: active ? BrushlyColors.ctaText : BrushlyColors.inkMuted, fontWeight: FontWeight.w500)),
-            ]),
-          ),
-        );
-    return GlassPanel(
-      radius: BrushlyRadii.bottomBar,
-      padding: const EdgeInsets.all(8),
-      child: Row(children: [
-        tab(Icons.home_outlined, 'Ana', active: true),
-        tab(Icons.grid_view_rounded, 'Kütüphane'),
-        tab(Icons.history_rounded, 'Geçmiş'),
-        tab(Icons.person_outline_rounded, 'Profil'),
-      ]),
-    );
   }
 }
