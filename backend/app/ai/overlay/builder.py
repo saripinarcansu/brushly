@@ -12,6 +12,8 @@ Aynı girdi her zaman aynı çıktıyı verir (rastlantı yok), bu yüzden testi
 - Kontur için gerçek kenar noktaları yokken dikdörtgen "kontur" çizilmez.
   Öğreticilik adımı: kütle adımı da konturdan 5–8 köşeli GERÇEK şekil çizer (contour_trace, kesik, soft);
   benzer nesnelerin hepsi; kontur yoksa "buradan başla" noktası konmaz.
+  Öğreticilik 2. tur: sahnelerde yapı adımı = perspektif rehberi (needs_perspective + app.vision.perspective);
+  çizgi katmanı özneye odaklanır (focus_box + app.vision.focus; rehber geometrisini etkilemez).
   5d-2: noktalar app.vision.contour'dan gelir: contours = trace_objects(rgb, contour_targets(plan, analysis))
   ve build_overlays(plan, analysis, contours) ile verilir. Bu dosya fotoğrafa hiç dokunmaz.
 - Etiketler kenardan taşmaz, birbirinin üstüne binmez (_tidy_chips).
@@ -43,6 +45,7 @@ TEXT = {
         "shade": "gölge düşen alan",
         "detail": "buraya odaklan", "texture": "dokuyu burada çalış", "whole": "bütün kare",
         "parts": "bu parçaların dış hattı", "outline": "dış hattı bu bölgede çiz",
+        "vp": "kaçış noktası", "eye": "göz hizası",
     },
     "en": {
         "focus": "Focal point", "ratio": "proportion", "edge": "edge", "tone": "tone",
@@ -52,6 +55,7 @@ TEXT = {
         "shade": "shadow area",
         "detail": "focus here", "texture": "work the texture here", "whole": "whole frame",
         "parts": "outline these parts", "outline": "draw the outline in this area",
+        "vp": "vanishing point", "eye": "eye level",
     },
 }
 
@@ -381,15 +385,49 @@ def _block_in(step, analysis, T, lang, contours=None):
         else:
             w, h = _size(b)
             items.append(Item(kind="box_handles", object_id=oid, bbox=_pad(b, 0.01)))
-            items.append(Item(kind="fit_ellipse", object_id=oid, center=[cx, cy],
-                              radii=[_c(w / 2), _c(h / 2)], style="dashed"))
+            if not _is_scene(analysis):  # bina/cephe gibi sahne parçaları köşelidir: elips yanıltır, yalnız kutu
+                items.append(Item(kind="fit_ellipse", object_id=oid, center=[cx, cy],
+                                  radii=[_c(w / 2), _c(h / 2)], style="dashed"))
         if i <= 3:
             name = localize_label(label, lang) if label else T["whole"]
             chips.append(_chip(name, [cx, b[1]], "above", _idx(i)))
     return items, chips, None, False
 
 
-def _structure(step, analysis, T, lang):
+def needs_perspective(analysis) -> bool:
+    """Kaçış noktası aranmalı mı? (sahne türü ya da analiz 'one_point/two_point' perspektif dediyse)"""
+    ptype = str(_g(_g(analysis, "perspective"), "type", "") or "").lower()
+    return _is_scene(analysis) or "point" in ptype
+
+
+def focus_box(analysis) -> list[float] | None:
+    """Çizgi katmanını özneye odaklamak için ana nesnenin kutusu (sahnelerde ve kareyi kaplayan öznede None)."""
+    p = _primary(analysis)
+    if p is None or _is_scene(analysis):
+        return None
+    b = _box(_g(p, "bbox"))
+    return b if _area(b) < 0.9 else None
+
+
+def _perspective_guide(persp, T):
+    """Tek noktalı perspektif: kaçış noktası + oradan kareye açılan kaçış çizgileri + göz hizası."""
+    vp = [float(v) for v in persp["vp"]]
+    items, chips = [], []
+    for end in persp.get("rays", [])[:8]:
+        items.append(Item(kind="axis_line", style="dashed", points=[[_c(vp[0]), _c(vp[1])], [_c(end[0]), _c(end[1])]]))
+    if 0.02 < vp[1] < 0.98:
+        items.append(Item(kind="horizon_line", style="dashed", points=[[0.02, _c(vp[1])], [0.98, _c(vp[1])]]))
+        chips.append(_chip(T["eye"], [0.98, vp[1]], "left"))
+    if 0 <= vp[0] <= 1 and 0 <= vp[1] <= 1:
+        items.append(Item(kind="focus_node", center=[_c(vp[0]), _c(vp[1])], emphasis="focus"))
+        chips.append(_chip(T["vp"], [_c(vp[0]), _c(vp[1])], "above"))
+    return items, chips
+
+
+def _structure(step, analysis, T, lang, perspective=None):
+    if perspective and perspective.get("vp") and _is_scene(analysis):
+        items, chips = _perspective_guide(perspective, T)
+        return items, chips, None, False
     items, chips = [], []
     tg = _targets(step, analysis)
     if not tg:
@@ -564,9 +602,12 @@ def contour_targets(plan, analysis) -> dict[str, list[float]]:
     return out
 
 
-def build_overlays(plan, analysis, contours: dict[str, list[list[float]]] | None = None) -> OverlayPack:
+def build_overlays(plan, analysis, contours: dict[str, list[list[float]]] | None = None,
+                   perspective: dict | None = None) -> OverlayPack:
     """contours: isteğe bağlı {nesne_id: [[x, y], ...]} (app.vision.contour.trace_objects çıktısı).
-    Verilmezse kontur adımı yalnız bölge + başlangıç noktası gösterir."""
+    Verilmezse kontur adımı yalnız bölge + başlangıç noktası gösterir.
+    perspective: isteğe bağlı {"vp": [x, y], "rays": [[x, y], ...]} (app.vision.perspective.vanishing_point);
+    sahnelerde yapı adımı kaçış noktası + kaçış çizgileri + göz hizası gösterir."""
     lang = plan.language if plan.language in TEXT else "en"
     T = TEXT[lang]
     steps = []
@@ -574,6 +615,8 @@ def build_overlays(plan, analysis, contours: dict[str, list[list[float]]] | None
         fn = BUILDERS.get(s.step_type, _setup)
         if fn in (_contour, _block_in):
             items, chips, dim, tone = fn(s, analysis, T, lang, contours)
+        elif fn is _structure:
+            items, chips, dim, tone = _structure(s, analysis, T, lang, perspective)
         else:
             items, chips, dim, tone = fn(s, analysis, T, lang)
         steps.append(StepOverlay(

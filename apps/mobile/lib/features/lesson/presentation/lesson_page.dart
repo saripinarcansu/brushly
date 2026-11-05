@@ -256,21 +256,25 @@ class _BottomBar extends StatelessWidget {
     return GlassPanel(
       radius: BrushlyRadii.bottomBar,
       padding: const EdgeInsets.all(8),
-      child: Row(
+      child: LayoutBuilder(builder: (context, box) {
+        // Dar ekranda (ya da son adımda uzun düğme yazısı varken) "Yardım" yalnız simge olur.
+        final showLabel = !last && box.maxWidth >= 330;
+        return Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // Yer paylaşımı: "Yardım" en fazla 2 pay, ana düğme 5 pay alır (dar ekranda "İleri" kesilmesin).
-          Flexible(
-            flex: 2,
-            child: TextButton.icon(
+          if (showLabel)
+            TextButton.icon(
               onPressed: onHelp,
               icon: const Icon(Icons.auto_awesome, size: 18, color: BrushlyColors.amber),
-              label: const Text('Yardım',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: BrushlyColors.ink, fontWeight: FontWeight.w600)),
+              label: const Text('Yardım', style: TextStyle(color: BrushlyColors.ink, fontWeight: FontWeight.w600)),
+            )
+          else
+            IconButton(
+              tooltip: 'Yardım',
+              onPressed: onHelp,
+              icon: const Icon(Icons.auto_awesome, size: 20, color: BrushlyColors.amber),
             ),
-          ),
+          const Spacer(),
           IconButton(
             tooltip: 'Önceki adım',
             onPressed: canBack ? onBack : null,
@@ -278,7 +282,7 @@ class _BottomBar extends StatelessWidget {
           ),
           const SizedBox(width: 4),
           Flexible(
-            flex: 5,
+            flex: 8,
             child: CtaButton(
               label: last ? 'Çizimimi kontrol et' : 'İleri',
               icon: last ? Icons.check_rounded : Icons.arrow_forward_rounded,
@@ -286,7 +290,8 @@ class _BottomBar extends StatelessWidget {
             ),
           ),
         ],
-      ),
+      );
+      }),
     );
   }
 }

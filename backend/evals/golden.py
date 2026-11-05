@@ -18,10 +18,11 @@ import sys
 from pathlib import Path
 
 from app.ai.overlay import build_overlays
-from app.ai.overlay.builder import _chip_rect, _in_frame, _overlap, contour_targets
+from app.ai.overlay.builder import _chip_rect, _in_frame, _overlap, contour_targets, needs_perspective
 from app.ai.schemas.analysis import Analysis
 from app.ai.schemas.plan import Plan
 from app.vision.contour import trace_objects
+from app.vision.perspective import vanishing_point
 from app.vision.preprocess import load_image
 from evals.score_plans import checks
 
@@ -128,8 +129,10 @@ def main(argv=None) -> int:
         an_raw, an_wrap = _load(ap_, "analysis")
         pl_raw, _ = _load(pp, "plan")
         analysis, plan = Analysis.model_validate(an_raw), Plan.model_validate(pl_raw)
-        contours = trace_objects(load_image(ip), contour_targets(plan, analysis))
-        pack = build_overlays(plan, analysis, contours)
+        rgb = load_image(ip)
+        contours = trace_objects(rgb, contour_targets(plan, analysis))
+        persp = vanishing_point(rgb) if needs_perspective(analysis) else None
+        pack = build_overlays(plan, analysis, contours, persp)
         fp = _fingerprint(pack, contours)
         current[name] = fp
         rules = _rules(pack)

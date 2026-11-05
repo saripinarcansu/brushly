@@ -100,6 +100,7 @@ class _GuideStageState extends State<GuideStage> with TickerProviderStateMixin {
     final step = l.steps[widget.stepIndex];
     final ov = l.overlays[widget.stepIndex];
     final image = _imageFor(step);
+    final onLight = widget.layer == GuideLayerChoice.line || widget.layer == GuideLayerChoice.blank;
     return GlassPanel(
       padding: const EdgeInsets.all(8),
       child: LayoutBuilder(builder: (context, box) {
@@ -133,7 +134,7 @@ class _GuideStageState extends State<GuideStage> with TickerProviderStateMixin {
                         const ColoredBox(color: BrushlyColors.ivory),
                       if (widget.guidesOn) ...[
                         if (ov.dimOutside != null) CustomPaint(painter: DimPainter(ov.dimOutside!)),
-                        CustomPaint(painter: GuidePainter(items: _carried(), faint: true)),
+                        CustomPaint(painter: GuidePainter(items: _carried(), faint: true, onLight: onLight)),
                         AnimatedBuilder(
                           animation: Listenable.merge([_draw, _sheen]),
                           builder: (context, _) => CustomPaint(
@@ -142,6 +143,7 @@ class _GuideStageState extends State<GuideStage> with TickerProviderStateMixin {
                               progress: Curves.easeOutCubic.transform(_draw.value),
                               sheen: _sheen.isAnimating ? _sheen.value : null,
                               glowAt: ov.proximityGlow ? _glowAt : null,
+                              onLight: onLight,
                             ),
                           ),
                         ),

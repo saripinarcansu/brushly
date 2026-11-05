@@ -20,10 +20,12 @@ from pathlib import Path
 from PIL import Image
 
 from app.ai.overlay import build_overlays
-from app.ai.overlay.builder import contour_targets
+from app.ai.overlay.builder import contour_targets, focus_box, needs_perspective
 from app.ai.schemas.analysis import Analysis
 from app.ai.schemas.plan import Plan
-from app.vision.contour import trace_objects
+from app.vision.contour import subject_mask, trace_objects
+from app.vision.focus import focus_layer
+from app.vision.perspective import vanishing_point
 from app.vision.lineart import line_art
 from app.vision.preprocess import faded_reference, load_image, resize_max_side
 from evals.overlay_preview import _load_wrapped, _value_preview
@@ -71,17 +73,20 @@ def main(argv=None) -> int:
     plan = Plan.model_validate(_load_wrapped(str(plan_path), "plan"))
     rgb = load_image(img_path)
     contours = trace_objects(rgb, contour_targets(plan, analysis))
-    pack = build_overlays(plan, analysis, contours)
+    persp = vanishing_point(rgb) if needs_perspective(analysis) else None
+    pack = build_overlays(plan, analysis, contours, persp)
 
     small = resize_max_side(rgb, MAX_SIDE)
+    fb = focus_box(analysis)
+    mask = subject_mask(small, fb) if fb else None  # çizgi katmanı özneye odaklanır (arka plan gürültüsü soluklaşır)
     h, w = small.shape[:2]
     out = OUT_ROOT / a.id
     out.mkdir(parents=True, exist_ok=True)
     layers = {
         "photo": ("photo.jpg", small),
         "faded_reference": ("faded_reference.jpg", faded_reference(small)),
-        "lineart_main": ("lineart_main.png", line_art(small, "main")),
-        "lineart_detail": ("lineart_detail.png", line_art(small, "detail")),
+        "lineart_main": ("lineart_main.png", focus_layer(line_art(small, "main"), mask)),
+        "lineart_detail": ("lineart_detail.png", focus_layer(line_art(small, "detail"), mask)),
         "value_map": ("value_map.jpg", _value_preview(small)),
     }
     for _key, (fname, arr) in layers.items():
@@ -102,7 +107,8 @@ def main(argv=None) -> int:
     (out / "lesson.json").write_text(json.dumps(lesson, ensure_ascii=False, indent=1), encoding="utf-8")
 
     size_kb = sum(p.stat().st_size for p in out.iterdir()) // 1024
-    print(f"Ders: {name} · {len(plan.steps)} adım · kontur: {sorted(contours)} · {w}x{h}")
+    print(f"Ders: {name} · {len(plan.steps)} adım · kontur: {sorted(contours)} · {w}x{h} · "
+          f"odak maskesi: {'var' if mask is not None else 'yok'} · perspektif: {persp['vp'] if persp else 'yok'}")
     print(f"Yazıldı: {out.resolve()}  ({size_kb} KB)")
     ok = size_kb < 3000 and len(pack.steps) == len(plan.steps)
     print("TAMAM" if ok else "UYARI: boyut ya da adım sayısı beklenmedik")

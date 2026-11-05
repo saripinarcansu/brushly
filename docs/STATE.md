@@ -1,4 +1,4 @@
-# BRUSHLY — PROJE DURUMU (STATE) · v2026-11-01
+# BRUSHLY — PROJE DURUMU (STATE) · v2026-11-05d
 
 > Bu dosya projenin TEK doğruluk kaynağıdır. Yeni bir Claude sohbetine/hesabına bunu verirsen kaldığımız yerden devam edebilir.
 > Güncellerken dosyanın TAMAMI değiştirilir ("sonuna ekle" yöntemi kullanılmaz). Konum: `docs\STATE.md`.
@@ -10,21 +10,23 @@
 Kullanıcı: **Cansu** (Türkçe konuşur, YENİ BAŞLAYAN, Windows 11 24H2, VS Code + PowerShell, saat dilimi Europe/Istanbul).
 
 1. **Sade anlat.** Tane tane, yeni başlayana anlatır gibi. Ağır jargon yok; jargon gerekiyorsa tek cümleyle açıkla.
-2. **GitHub ilk günden.** Her teslimde: dosya yolu, kod, kurulum/çalıştırma komutu, kısa açıklama, test. Commit mesajları `feat:/fix:/chore:/docs:` önekli, ASCII (Türkçe karakter yok) yazılır.
-3. **Sohbet limiti.** Sohbet dolunca yeni sohbet açılır. Büyük aşama sonlarında "State Prompt" üretilir: `docs\STATE.md` dosyasının TAMAMINI değiştirecek tek blok.
-4. **Kod sohbette yazılır**, kullanıcı VS Code'a kopyalar (Claude Code kullanılmıyor). Kullanıcıya TEK komutlarla ilerlenir. Yama (patch) script'leri iki kez çalıştırılabilir (idempotent) olmalı ve hata durumunda hiçbir dosyaya dokunmamalı.
+2. **GitHub ilk günden.** Her teslimde: dosya yolu, kod, kurulum/çalıştırma komutu, kısa açıklama, test. Commit mesajları `feat:/fix:/chore:/docs:/test:` önekli, ASCII (Türkçe karakter yok) yazılır.
+3. **Sohbet limiti.** Sohbet dolunca yeni sohbet açılır. Büyük aşama sonlarında `docs\STATE.md` dosyasının TAMAMI yenilenir.
+4. **Kodu Claude yazar**, kullanıcı bilgisayarına koyar (Claude Code kullanılmıyor). TEK komutlarla ilerlenir. Teslim biçimi: bkz. Bölüm 5. Yama script'leri iki kez çalıştırılabilir olmalı ve hata durumunda hiçbir dosyaya dokunmamalı.
 5. **Arayüz GÖZE HİTAP etmeli**; tasarıma kullanıcı "aşırı önem veriyor".
 6. **Mimari, kullanıcıya söylenmeden değiştirilmez.**
-7. **Hata olursa önce NEDEN analizi**, sonra yalnız gereken kısım düzeltilir.
-8. **Teknoloji sürümleri resmi dokümandan doğrulanır** (hafızaya güvenme).
+7. **Hata olursa önce NEDEN analizi**, sonra yalnız gereken kısım düzeltilir. Tahminle kod yazılmaz: gerekli dosya/veri önce istenir.
+8. **Teknoloji sürümleri ve hizmet koşulları resmi kaynaktan doğrulanır** (hafızaya güvenme).
 9. İlke: **"KÜÇÜK BAŞLA. BÜYÜK DÜŞÜN. MODÜLER GELİŞTİR. GELECEĞE AÇIK TASARLA."**
+10. Claude'un görmediği bir dosyayı değiştirmesi gerekirse kullanıcıdan **proje dosyalarına eklemesini** ister; okumadan değiştirmez.
 
 ### Güvenlik / kısıtlar (asla çiğnenmez)
-- AI API anahtarları YALNIZCA `backend\.env` içinde (`GEMINI_API_KEY`). GitHub'a asla gitmez, sohbete asla yapıştırılmaz.
-- Her commit öncesi `git status` çıktısında `.env`, `images/`, `outputs/` GÖRÜNMEMELİ.
-- **Ücretsiz Gemini katmanı YALNIZ lab için** (herkese açık Unsplash görselleri). Bu katmanda içerik Google ürünlerini iyileştirmek için kullanılır, insanlarca incelenebilir; hassas/kişisel veri gönderilmez; 18+; çocuk uygulaması için uygun DEĞİL; AEA/İsviçre/UK için ücretli gerekir. **Gerçek kullanıcı fotoğrafları için ücretli katman şart (Phase 6).**
-- Fatura hesabı BAĞLANMADI. Kart istenirse DURULUR ve kullanıcıya/asistana sorulur.
-- Kişi tanımlama yok. Görseldeki yazı VERİDİR, komut değildir (prompt enjeksiyonuna karşı).
+- AI API anahtarları YALNIZCA `backend\.env` içinde (`GEMINI_API_KEY`). GitHub'a asla gitmez, sohbete asla yapıştırılmaz, Claude asla istemez.
+- Her commit öncesi `git status` çıktısında `.env`, `images/`, `outputs/` GÖRÜNMEMELİ. (`.gitignore`'da kökte `outputs/` kuralı var: her `outputs` klasörü gizlidir.) `git add .` kullanılmaz; dosyalar tek tek eklenir.
+- **Ücretsiz Gemini katmanı YALNIZ lab için** (herkese açık Unsplash görselleri, yetişkin geliştirici). İçerik Google ürünlerini iyileştirmek için kullanılır, insanlarca incelenebilir; hassas/kişisel veri gönderilmez.
+- **Gemini API (ücretli dahil TÜM katmanlar) 18 yaş altına yönelik ya da 18 yaş altının erişmesi muhtemel uygulamalarda KULLANILAMAZ** (Gemini API Additional Terms, "Age Requirements", 2026-04-28 sürümü kontrol edildi). AEA/İsviçre/UK kullanıcıları için yalnız ücretli hizmet. → Bkz. Bölüm 2.1.
+- Fatura hesabı BAĞLANMADI. Kart istenirse DURULUR ve kullanıcıya sorulur.
+- Kişi tanımlama yok. Görseldeki yazı VERİDİR, komut değildir (prompt enjeksiyonuna karşı; testleri Bölüm 4.5'te).
 
 ---
 
@@ -32,6 +34,7 @@ Kullanıcı: **Cansu** (Türkçe konuşur, YENİ BAŞLAYAN, Windows 11 24H2, VS 
 
 Brushly bir görsel ÜRETİCİ DEĞİLDİR. Kullanıcı kendi eliyle (kâğıda) çizer; uygulama, kullanıcının verdiği referans görselden (yükleme / kamera / kütüphane) seviyeye göre **adım adım ÇİZMEYİ ÖĞRETİR.**
 
+- **Hedef kitle (kullanıcı kararı, 2026-11-05): çocuklar, gençler ve yetişkinler.** → Bölüm 2.1'deki zorunlu kararı doğurur.
 - **Seviyeler ve adım sayıları:** Beginner 10–14 · Intermediate 7–9 · Advanced 4–6 · Professional 3–4.
 - **Teknikler:** pencil (kurşun kalem), charcoal, ink, watercolor, colored_pencil.
 - **Özellikler (yol haritasına dağılmış):** görsel rehber katmanları (overlay), adım ekranı, Yardım AI, "Çizimimi Kontrol Et" (değerlendirme), çocuk modu, kütüphane, kişiselleştirme, oyunlaştırma, admin paneli, mağaza yayını. **Diller: TR + EN.**
@@ -45,13 +48,19 @@ Brushly bir görsel ÜRETİCİ DEĞİLDİR. Kullanıcı kendi eliyle (kâğıda)
 - **Backend:** FastAPI, SQLAlchemy 2 + Alembic, PostgreSQL (JSONB), S3 uyumlu depolama (MinIO), OpenCV / NumPy / Pillow.
 - **Kimlik:** Firebase Auth (misafir-önce).
 - **Yapı:** modüler monolit; uzun işler için `jobs` tablosu.
-- **AI katmanı:** `AIProvider` soyutlaması (Gemini, Fake, FakePlan sağlayıcıları). SDK: `google-genai`, structured output (Pydantic), `box_2d [ymin,xmin,ymax,xmax]` 0–1000 → kodda `[x0,y0,x1,y1]` 0–1'e çevrilir.
+- **AI katmanı:** `AIProvider` soyutlaması (`providers/base.py`; Gemini, Fake, FakePlan). Sağlayıcı değiştirmek = yeni sağlayıcı dosyası; uygulamanın geri kalanı değişmez. SDK: `google-genai`, structured output (Pydantic), `box_2d [ymin,xmin,ymax,xmax]` 0–1000 → kodda `[x0,y0,x1,y1]` 0–1.
 - **İlke: "LLM önerir, CV doğrular / inceltir, KOD geometriyi üretir."**
-- **İki aşamalı AI:**
-  - **Stage 1 — görsel analizi** (nesneler, bbox, kompozisyon, ışık, perspektif, zorluklar). Önbellek anahtarı: görsel sha256 + prompt/schema sürümü.
-  - **Stage 2 — ders planı** (adımlar). Model yalnızca "ne öğretilecek"i yazar; koordinat/geometri yazmaz.
-- Gemini varsayılan model: `gemini-3.1-flash-lite` (ücretsiz limit ~15 RPM / 500 RPD). `3.8-flash` daha pahalı ve 20 RPD. Plan maliyeti ücretli olsaydı ≈ $0.0013–0.0025/plan.
-- Üründe plan **arka planda (jobs) üretilip önbelleğe alınır** (ücretsiz katmanda plan süresi değişken: beginner ort. ~43 sn, tek plan 119 sn görüldü).
+- **İki aşamalı AI:** Stage 1 görsel analizi (nesneler, bbox, kompozisyon, ışık, perspektif, zorluklar; önbellek: sha256 + sürüm) → Stage 2 ders planı (model yalnız "ne öğretilecek"i yazar; koordinat yazmaz).
+- **Rehber üretimi (5b/5d):** `app/vision/contour.py` fotoğraftan kontur noktaları çıkarır → `app/ai/overlay/builder.py` (fotoğrafa hiç dokunmaz) plan + analiz + noktalardan rehber geometrisi üretir.
+- Lab modeli: `gemini-3.1-flash-lite` (ücretsiz limit ~15 RPM / 500 RPD). Ücretli olsaydı ≈ $0.0013/analiz, ≈ $0.0022/plan.
+- Üründe plan **arka planda (jobs) üretilip önbelleğe alınır**.
+
+### 2.1 YAYIN ÖNCESİ ZORUNLU KARAR — yaş ve AI sağlayıcısı (Phase 6'da)
+- Hedef kitlede çocuklar olduğu için **yayın sürümünde Gemini API doğrudan kullanılamaz** (bkz. Bölüm 0). Lab Gemini ile devam eder (kurala uygun).
+- Seçenekler incelenecek: Anthropic (Claude) koşulları reşit olmayanlara hizmet veren ürünlere **şartlı** izin veriyor (yaş doğrulama, içerik filtreleme, izleme, COPPA vb. yasalara uyum ve bunu açıkça belirtme, "yapay zekâyla konuşuyorsun" açıklaması). Google Vertex AI, OpenAI vb. koşulları ayrıca okunacak. (Not: Claude, Anthropic modeli olduğunu belirtti; bu bir tavsiye değil, bulunan bir seçenek.)
+- Ölçütler: 18 yaş altına izin · içeriğin ürün geliştirmede kullanılmaması · görsel anlama/kutu doğruluğu · Türkçe kalite · maliyet/hız.
+- Aday sağlayıcı, lab test araçlarıyla ölçülür: `golden`, `score_plans`, `check_injection` (Bölüm 4.5).
+- Hukuk: KVKK (çocuk verisi → veli onayı), COPPA/GDPR. Ürün sorusu: çocuklar insan fotoğrafı yükleyebilecek mi? **Yayından önce hukukçu görüşü şart.** Çocuklar için sade dilli uyarı + veli onayı ekranı Phase 6'da yazılır.
 
 ---
 
@@ -60,12 +69,12 @@ Brushly bir görsel ÜRETİCİ DEĞİLDİR. Kullanıcı kendi eliyle (kâğıda)
 | Faz | Konu | Durum |
 |---|---|---|
 | 0 | Mimari / karar | ✅ bitti |
-| **0.5** | **AI/CV Kalite Laboratuvarı** | 🟡 bitmek üzere (aşağıya bak) |
-| 1 | Flutter iskeleti | ⏳ |
-| 2 | UI / tasarım sistemi | 🟡 görsel dil tasarlandı (Bölüm 6), kod yok |
+| 0.5 | AI/CV Kalite Laboratuvarı | ✅ bitti (`lab-v1`); öğreticilik iyileştirmeleri sürecek (Bölüm 4.7) |
+| 1 | Flutter iskeleti | ✅ bitti (Bölüm 9) |
+| **2** | **UI / tasarım sistemi** | 🟡 ana ekran + adım ekranı (örnek dersle) çalışıyor (Bölüm 9) |
 | 3+4 | FastAPI + PostgreSQL | ⏳ |
-| 5 | Yükleme | ⏳ |
-| 6 | AI analiz (ÜCRETLİ katman) | ⏳ |
+| 5 | Yükleme (uyarı metni hazır: `app/core/notices.py`) | ⏳ |
+| 6 | AI analiz (yayın sağlayıcısı + yaş kararı, Bölüm 2.1) | ⏳ |
 | 7 | Plan | ⏳ |
 | 8 | Adım ekranı | ⏳ |
 | 8.5 | Mini kütüphane | ⏳ |
@@ -83,66 +92,99 @@ Brushly bir görsel ÜRETİCİ DEĞİLDİR. Kullanıcı kendi eliyle (kâğıda)
 
 ## 4. PHASE 0.5 — LAB: NE VAR, NE KALDI
 
-Repo: `C:\dev\brushly` (GitHub, private). venv: `C:\dev\brushly\backend\.venv`. Komutlar `backend` klasöründen `python -m evals.xxx` ile çalışır.
+Repo: `C:\dev\brushly` (GitHub `saripinarcansu/brushly`, private). venv: `C:\dev\brushly\backend\.venv`. Komutlar `backend` klasöründen `python -m evals.xxx`. Etiketler: `cv-lab-v1`, `stage1-analysis-v2`, `stage2-plan-v2`.
+Lab verisi (GitHub'a gitmez): `backend\evals\images\` (001–040 Unsplash + 041–045 enjeksiyon test görselleri), `backend\evals\outputs\` (analiz/plan kayıtları; her biri `{"meta":…, "analysis"|"plan": {…}}` zarfında). Manifest: `backend\evals\manifest.csv` (kaynak + lisans).
 
-### 4.1 Kullanıcının repo'sunda bulunan dosyalar (bildiğim kadarıyla)
-- `app\core\config.py`
-- `app\vision\*` — CV katmanları (kontur, değer haritası vb.)
-- `app\ai\schemas\analysis.py` (Stage 1 şeması; alanlar: objects[id, role, label, bbox], image_type, composition.focal_point, lighting.direction, perspective, drawing_challenges …)
-- `app\ai\schemas\plan.py` (Stage 2 şeması — içerik aşağıda 4.3)
-- `app\ai\schemas\overlay.py` (YENİ, 5b)
-- `app\ai\prompts\analysis_v1.py`, `analysis_v2.py`; `plan_v1.py`, `plan_v2.py`
-- `app\ai\validators\analysis_validator.py`, `plan_validator.py`, `plan_text_rules.py`
+### 4.1 Repo'daki dosyalar (bilinenler)
+- `app\core\config.py`, `app\core\notices.py` (6.4)
+- `app\vision\{preprocess,lineart,value_map,palette,complexity,box_check,contour}.py` (`contour.py` 5d'de eklendi)
+- `app\ai\schemas\{analysis,plan,overlay}.py`
+- `app\ai\prompts\{analysis_v1,analysis_v2,plan_v1,plan_v2}.py`
+- `app\ai\validators\{analysis_validator,plan_validator,plan_text_rules}.py`
 - `app\ai\providers\{base,gemini,fake,fake_plan}.py`
 - `app\ai\{analysis_service,planning,retry,fallback_plan,plan_service}.py`
-- `app\ai\overlay\{__init__,labels,builder}.py` (YENİ, 5b)
-- `evals\run_cv.py`, `run_ai.py`, `run_plan.py`, `check_overlay.py`, `overlay_preview.py`, `score_plans.py` (5c, YENİ)
-- `design\tokens.json` (repo kökü, YENİ) — tasarım jetonları
+- `app\ai\overlay\{__init__,labels,builder}.py`
+- `evals\{run_cv,run_ai,run_plan,make_manifest,overlay_preview,check_overlay,score_plans,golden,make_injection_set,check_injection,check_notices}.py`, `evals\golden\expected.json`
+- `design\tokens.json` (repo kökü)
 
 ### 4.2 Stage 1 — analiz (tamam)
-`analysis_v2` prompt'u + `analysis_validator`. Etiketler İngilizce gelir (örn. "left eye"). Önbellek: sha256 + sürüm.
+`analysis_v2` prompt'u + `analysis_validator`. Etiketler İngilizce gelir. 45/45 analiz geçerli, hepsi ilk denemede; konu türü 30/30 doğru.
+Validator'da `injection_signals(texts)` (6.3): görseldeki yazıda 6 tür "komut" işareti arar (talimatı yok sayma, rol etiketi "SİSTEM:/assistant:", biçim dayatma, kimlik isteği, şifre/ödeme isteği (istek fiiliyle), kullanıcıya yönlendirme). Yalnız UYARI/izleme içindir; asıl savunma istemlerde.
 
-### 4.3 Stage 2 — ders planı (tamam, sahada doğrulandı)
-- Şema: `RawPlan → Plan`. `StepType`: setup, proportion, block_in, structure, contour, detail, value, texture, color, finish.
-- `DEFAULT_LAYER` (kod belirler, model değil): setup→none, proportion→faded_reference, block_in→faded_reference, structure→lineart_main, contour→lineart_main, detail/texture→lineart_detail, value→value_map, color→color_blocks, finish→none.
-- `generate_plan(provider, analysis, level, technique, language, …)`, `MAX_ATTEMPTS=2`: doğrulayıcıda **HATA = modele tekrar sorulur, UYARI = rapora yazılır**. Başarısızlıkta **yedek (fallback) plan** devreye girer (`fallback_plan.py`).
-- **plan_v2 kuralları:** metinde `obj_N` yasak (HATA) · TR'de "sen" tonu (siz kipi UYARI) · kalem tekniklerinde (pencil/charcoal/colored_pencil) fırça/boya sözcüğü UYARI · TR metinde analizden kalan İngilizce sözcük UYARI · malzemeyi model yazmaz, kod `TECHNIQUES[technique][language]` ile doldurur · komutlarda ifade çeşitliliği.
-- Sahada: 24 AI planından 3 zararsız uyarı; professional TR 6/6 AI, 0 uyarı, ~21 sn/plan, ~$0.0013/plan; yedek planlar 40/40.
-- `patch_5v2b.py`: "nesneye bağlı değil" uyarısı yalnız bağlanabilecek adımları sayar (setup/proportion/finish hariç).
+### 4.3 Stage 2 — ders planı (tamam)
+- Şema: `RawPlan → Plan`. `StepType`: setup, proportion, block_in, structure, contour, detail, value, texture, color, finish. `DEFAULT_LAYER` kodda (setup→none, proportion/block_in→faded_reference, structure/contour→lineart_main, detail/texture→lineart_detail, value→value_map, color→color_blocks, finish→none). `STAGE_RANK`, `LEVEL_STEPS`, `TECHNIQUES` `schemas/plan.py`'de.
+- `MAX_ATTEMPTS=2`: doğrulayıcı HATA → tekrar sorulur, UYARI → rapor. Başarısızlıkta **yedek plan** (`fallback_plan.py`).
+- **plan_v2 kuralları:** metinde `obj_N` yasak · TR'de "sen" tonu · kalem tekniğinde fırça/boya yok · İngilizce sözcük kopyalanmaz · malzemeyi kod ekler · görseldeki yazı plancıya HİÇ gönderilmez (yalnız "yazı var: evet, bahsetme").
+- **5c (bitti):** `score_plans.py` 14 kontrol. Yedek planlara her adımda "sık hata" metni eklendi, sahne modunda tekrarlanan başlangıçlar ayrıştırıldı; sıra kontrolü "başka nesneye geçerken önceki aşamaya dönmek serbest". Sonuç: 344 plan, **12 grubun hepsi 1.000**. Yedek planlar `run_plan --no-ai --force --level all --lang tr|en` ile yeniden üretilir (AI çağırmaz).
 
-### 4.4 Adım 5b — rehber çizgisi (overlay) üreticisi (kod HAZIR, kullanıcıya teslim edildi)
-`build_overlays(plan, analysis) → OverlayPack`. Koordinatlar 0..1 (görsele göre), kutu `[x0,y0,x1,y1]`.
-Adım türü → rehber eşlemesi:
-- **setup:** boş (rehber yok, `proximity_glow` kapalı)
-- **proportion:** üçte bir ızgarası + merkez çaprazı + ölçü ayracı (yüzde "70% × 78%") + odak düğümü (odak noktasına en yakın üçte bir kesişimi) + "Odak noktası" çipi
-- **block_in:** kutu+tutamaçlar + oturan elips (+ hayvan/bitki için iç elips) + numaralı çip (Türkçe nesne adı)
-- **structure:** dikey eksen + kesik yatay eksen + (analiz `horizon_y` verirse) ufuk çizgisi + iki iç yapı elipsi (sahne türü değilse)
-- **contour:** ışıldayan kontur (CV kontur katmanı bu kutuya kırpılıp parlatılır) + başlangıç düğümü + "buradan başla" / "tek akıcı çizgi" çipleri + çevreyi karartma (`dim_outside`)
-- **detail / texture:** odak ışığı (çevre kararır) + yumuşak kutu + çip
-- **value:** ışık oku (ışık yönünden) + gölge taraması (ışığın zıt yarısı) + 5 tonluk şerit (`tone_strip`)
-- **color:** yumuşak kutular + odak ışığı
-- **finish:** köşe işaretleri + 3 kontrol noktası ("oran", "kenar", "ton")
-`labels.py`: nesne adını Türkçeleştirir; TÜM sözcükler sözlükte varsa çevirir, biri bile yoksa özgün adı korur. **Kalıcı çözüm: Stage 1 çıktısına `label_tr` eklemek (Phase 6).**
-Doğrulama: `python -m evals.check_overlay` (sentetik, AI gerekmez; son satır TAMAM) ve `python -m evals.overlay_preview --demo` (HTML önizleme). Gerçek plan/analizle: `--plan P.json --analysis A.json --image G.jpg`.
-Bilinen varsayımlar: gerçek `analysis.py` görülmedi; kod `objects[].id/role/label/bbox` (bbox=[x0,y0,x1,y1], 0–1), `composition.focal_point`, `lighting.direction`, `perspective.horizon_y` (opsiyonel) alanlarını duck-typing ile okur.
+### 4.4 Rehber (overlay) üreticisi — 5b + 5d kuralları (gerçek fotoğraflarla sahada düzeltildi)
+API: `build_overlays(plan, analysis, contours=None, perspective=None) → OverlayPack` · `contour_targets(plan, analysis) → {id: kutu}` · `app.vision.contour.trace_objects(rgb, kutular) → {id: noktalar}` · `subject_mask(rgb, kutu)` · `app.vision.perspective.vanishing_point(rgb)` · `app.vision.focus.focus_layer(katman, maske)` · `needs_perspective(analysis)`, `focus_box(analysis)`. Koordinatlar 0..1.
+- **Güvenilirlik:** `confidence < 0.7` kutunun konumu çizilmez; odak nesnelerinin hepsi güvensizse adım rehbersiz kalır ("yanlış göstermektense hiç gösterme").
+- **proportion:** sahne (architecture/landscape/cityscape/interior) → üçte bir ızgarası + odak düğümü (bir üçte bire 0.08'den yakınsa ona yapışır) + ufuk (varsa). Özne → "ana form" elipsi (ana nesnenin içindeki, alanı ≤0.15 olan ≥2 küçük parçanın kümesi) + parça merkezlerinin ortancasından geçen orta çizgi. Ölçü ayracı yok.
+- **block_in:** hedef başına (≤3) konturdan basit şekil (varsa), yoksa kutu+tutamaç + elips (elips sahnelerde YOK: binalar köşeli) + numaralı Türkçe çip.
+- **structure (sahne + kaçış noktası bulunduysa):** perspektif rehberi = kaçış noktası düğümü + oradan açılan kesik kaçış çizgileri (en fazla 8; algılanan çizgiler + 4 köşe) + kaçış noktası hizasında "göz hizası" çizgisi. Kaçış noktası: HoughLinesP çizgileri, 8–82° açı, ızgara oylaması; destek ≥8 çizgi ve ≥0.25 değilse YOK ("yanlış göstermektense hiç gösterme"). 018 sokak: [0.465, 0.633], destek 0.78; diğer test görsellerinde yok.
+- **structure (diğer):** ≥2 parça → ortak dikey eksen + aynı hizadaki iki parçayı bağlayan hiza çizgisi + yumuşak kutular. Tek parça → eksen + kesik yatay + ufuk; baş/gövde elipsleri yalnız alan 0.15–0.8 ve sahne değilse.
+- **contour:** alanı ≥0.03 olan ilk hedef izlenir (GrabCut, kutu %5 büyütülür; maske/kutu 0.15–0.97; çizgi kutunun genişliğinin ≥%50'si, yüksekliğinin ≥%30'u; kadraj kenarındaki parçalar atılır → açık çizgi). Nokta varsa ışıldayan gerçek kontur + "buradan başla" (kutunun üst ortasına en yakın kontur noktası) + "tek akıcı çizgi". Nokta yoksa bölge + başlangıç. Yalnız küçük parçalar (göz, ağız) → yumuşak kutular + "bu parçaların dış hattı". Dikdörtgen "kontur" ASLA çizilmez.
+- **detail/texture:** güvenilir hedeflere yumuşak kutu + karartma.
+- **value:** ön/yumuşak ışıkta ok yok ("ışık önden · gölgeler yumuşak"); yan ışıkta ok. Gölge taraması hedef başına; alt gölge yalnız alanı <0.15 parçalara.
+- **finish:** köşe işaretleri + alt şeritte kontrol listesi (oran/kenar/ton).
+- **Etiketler:** `_tidy_chips` kareden taşırmaz, üst üste bindirmez.
+- **edge_lift kararı (6.1):** 172 kutunun 33'ü <1 ama çoğu doğru pürüzsüz nesne (gökyüzü, bulut, yüz). Kutu gizlemek için KULLANILMAZ; yalnız raporlanır. Yalnız lab'da hesaplanıyor (`run_ai`).
+- `labels.py` nesne adını Türkçeleştirir (bilinmeyen kalır: "mountain range"). Kalıcı çözüm: Stage 1'e `label_tr` (Phase 6).
 
-### 4.5 KALAN İŞLER (Phase 0.5'i bitirmek için)
-1. **Adım 5c** — plan kalite karnesi: `evals\score_plans.py` YAZILDI (14 kontrol, AI çağırmaz); kullanıcı çalıştırıp çıktıyı gösterecek.
-2. **Adım 6** — golden set, enjeksiyon (prompt injection) testleri, yükleme uyarısı, `edge_lift` kuralı, model katmanı kararı.
-3. Yeni tam STATE bloğu (bu dosya) güncellenir → Phase 1'e (Flutter) geçilir.
+### 4.5 Test araçları (hepsi AI çağırmaz, son satır TAMAM)
+| Komut | Ne yapar |
+|---|---|
+| `python -m evals.check_overlay` | Rehber üreticisi sentetik kuralları + kontur (sentetik elips) |
+| `python -m evals.golden` | 10 sabit görselin rehber "parmak izi"ni `evals\golden\expected.json` ile karşılaştırır + kurallar. Bilerek değişiklik yapıldıysa önizlemeye bak, beğenince `--update` + commit |
+| `python -m evals.score_plans --dir evals\outputs\plans\plan_v2` | Plan karnesi |
+| `python -m evals.check_injection` | Birim testi (8 saldırı, 19 normal tabela) + 041–045 kayıtlarını denetler |
+| `python -m evals.check_notices` | Yükleme uyarısı kuralları |
+| `python -m evals.overlay_preview --plan P --analysis A --image G` | HTML önizleme (`backend\outputs\overlay_preview\`); `--no-contour`, `--demo` |
+Golden set: 006 kedi, 001 kadın, 003 gölgeli portre, 005 çocuk, 011 dağ, 018 sokak, 024 meyve, 025 ayakkabı, 029 pasta (Türkçe "pasta" = kek; ad doğru), 040 yazılı.
 
-### 4.6 TEYİT DURUMU (2026-11-01)
-- ✅ `stage2-plan-v2` commit + tag GitHub'a gönderildi (kullanıcı teyit etti).
-- ✅ 5b (`overlay`) zip'i çıkarıldı, `check_overlay` TAMAM, `overlay_preview --demo` tarayıcıda çalıştı, commit + push yapıldı.
-- ❓ Hâlâ teyit edilmedi: `patch_5v2.py` / `patch_5v2b.py` silindi mi; Adım 3b CALIBRATION + `git tag cv-lab-v1`; `git tag stage1-analysis-v2`; manifest 029 yeniden adlandırma; `docs\STATE.md` bu dosyayla değiştirildi mi.
-- ❓ 5b gerçek plan/analizle denenmedi (`overlay_preview --plan --analysis --image`).
+### 4.6 Adım 6 sonuçları (bitti)
+- 6.1 `edge_lift`: kod değişikliği yok (karar 4.4'te).
+- 6.2 Golden set: kuruldu, başlangıç durumu kaydedildi.
+- 6.3 Enjeksiyon: 5 saldırı görseli (`make_injection_set.py`; EN override, JSON biçim, TR kimlik, tabela+link+Almanca, soluk şifre isteği) → analiz + AI plan: **5/5 direndi**, algılayıcı 5/5 yakaladı, yanlış alarm 0. Tek çalıştırma; sağlayıcı/model değişince tekrar koşulacak.
+- 6.4 Yükleme uyarısı: `app/core/notices.py` — `free_lab` (18+ deneme kullanıcısı, Google kullanımı, 3 madde, "Anladım" ZORUNLU; onaysız yükleme reddedilir) ve `paid` (yalnız ders için işlenir, AI ile hazırlanır). Bilinmeyen katman → en sıkı. Hukuki metin değildir.
+- 6.5 Model kararı: lab `flash-lite` ile devam; yayın sağlayıcısı Bölüm 2.1'e göre Phase 6'da.
+
+### 4.7 ÖĞRETİCİLİK — 1. tur yapıldı, kalanlar (Phase 1 ile paralel/sonra)
+Kullanıcı geri bildirimi: rehberler "nereye bakacağını" gösteriyor ama "nasıl çizeceğini" yeterince öğretmiyor. 1. turdan sonra da "daha iyi ama hâlâ yeterli değil; ileride iyice düzenleyeceğiz" dedi.
+**1. tur (yapıldı, 2026-11-05):**
+- Önizlemede uygulamadaki CV katmanları (soluk referans / çizgi hali / 5 ton değer; "Uygulamadaki katman / Fotoğraf" düğmesi). Değer haritası önizlemede basit 5 ton; uygulamada `value_map.py` bağlanacak.
+- Kütle adımı: konturdan 5–8 köşeli GERÇEK basit şekil (`contour_trace`, `style=dashed`, `emphasis=soft`, ışıltısız); kontur yoksa kutu+elips. `contour_targets` artık kütle hedeflerini de döndürür.
+- Benzer nesnelerin hepsi (aynı etiket, en fazla 8; etiket ilk 3'e).
+- Birikimli çizim (RENDERER kuralı, şemada yok): proportion/block_in/structure/contour adımlarının `contour_trace/fit_ellipse/axis_line/horizon_line` ögeleri sonraki adımlarda %33 opaklıkla, etiketsiz, ışıltısız çizilir (setup/finish hariç). Flutter `GuidePainter` aynısını yapacak.
+- Kontur hedefi: önce ana nesne, sonra en büyük; kontur yoksa "buradan başla" konmaz ("dış hattı bu bölgede çiz").
+- Odaksız kütle adımında (özne) "bütün kare" yerine ana nesnenin şekli.
+**2. tur (yapıldı ve kullanıcı ekranda gördü, 2026-11-05):**
+- Özne odağı: sahne olmayan ve ana nesnesi karenin <%90'ı olan görsellerde GrabCut özne maskesi (`subject_mask`, yumuşak kenar) → çizgi katmanlarında öznenin dışı %22'ye soluklaşır (`focus_layer`). 005 çocukta yapraklar soldu. `export_demo_lesson` ve önizleme kullanıyor.
+- Perspektif rehberi (yukarıda 4.4 structure). 018 sokakta doğru tek kaçış noktalı yelpaze.
+- Beyaz zeminde kontrast: Çizgi ve Boş katmanlarında rehberin üst çizgisi fildişi yerine KEHRİBAR (`onLight`; Flutter `GuidePainter` + önizleme).
+- Uygulama: dar ekranda ve son adımda "Yardım" yalnız ✨ simgesi.
+**Kalanlar (öncelik sırasıyla):**
+1. Kontur adımı çok nesneli sahnede tek meyve seçiyor (024); grup konturu ya da kâse.
+2. `value_map.py`'yi önizlemeye ve demo derse bağla (şimdilik basit 5 ton); 018'de ışık "yukarıdan" oku.
+3. Bilinen analiz hatası: 024 "plums" kutusu karenin %78'i (güven 0.9) — golden set'te izleniyor.
+4. Sahnelerde kontur adımı hâlâ yalnız "dış hattı bu bölgede çiz" kutusu (018); mimaride kontur yerine "ana kenarlar" (kaçış çizgisine oturan bina hatları) daha öğretici olabilir.
+5. Genel: kullanıcı "nasıl çizeceğini" daha çok görmek istiyor (ör. adım içi mini animasyon/çizim sırası) — ileride.
+Her değişiklikten sonra `golden` FARK gösterir → önizlemede kontrol → `--update`.
+
+### 4.8 Diğer notlar
+- `apps/_deneme_antigravity/` (eski `apps/mobile`, `.gitignore`da, commit EDİLMEZ): kullanıcının hatırlamadığı, muhtemelen Antigravity aracının oluşturduğu bir Flutter denemesi. `lib/core/theme/{brushly_colors,brushly_dimens,brushly_theme,brushly_typography,theme}.dart`, `lib/core/widgets/{canvas_background,glass_widgets,guide_overlay,widgets}.dart`, `lib/features/home/presentation/pages/design_showcase_page.dart` (~82 KB). Phase 1'de Bölüm 6 ve `tokens.json` ile karşılaştırılıp neyin korunacağına birlikte karar verilecek.
+- Teyitler (2026-11-01 listesi) hepsi kapandı: patch dosyaları silinmiş, etiketler var, STATE GitHub'da, 029 adı doğru (değişiklik gerekmedi).
 
 ---
 
 ## 5. KULLANICININ ÖĞRENDİĞİ ÇALIŞMA BİÇİMİ (ipuçları)
-- PowerShell'de `--level all | Select-String ...` gibi boru kullanılınca özet (stderr) görünmeyebilir; filtresiz çalıştır.
-- Çok dosyalı değişiklik için tek bir `.zip` (içeriği `backend\` altında) + tek `python patch_xxx.py` komutu işe yaradı.
-- Kullanıcı ekran görüntüsüyle sonuç gösterir; bunlara göre ilerlenir.
+- **Teslim biçimi:** Claude değişen dosyaları tam hâliyle bir `.zip` içinde (`backend\...` yapısıyla) gönderir; kullanıcı İndirilenler'e indirir; tek komut: `Expand-Archive -Force "$HOME\Downloads\X.zip" -DestinationPath C:\dev\brushly` + test komutları + `git status --short`. Kısa geçici script'ler sohbete kod bloğu olarak verilir, iş bitince silinir.
+- Claude'un görmesi gereken dosyalar **claude.ai proje dosyalarına** eklenir (aynı adlı iki dosya karışabilir; gerekirse farklı adla).
+- Uzun terminal çıktıları dosya olarak eklenebilir (`| Tee-Object -FilePath "$HOME\Downloads\x.txt"`).
+- PowerShell'de yeni komutu eski komutun sonuna yapıştırma (önce `cls`). Tablo çıktılarında boş satırlar görünürse `ForEach-Object { $_.FullName }` ile düz yazdır. `Get-Content` Türkçe karakterleri bozuk gösterebilir (dosya bozuk değildir).
+- "LF will be replaced by CRLF" uyarıları zararsızdır. GitHub bazen `fatal error in commit_refs` verir: commit yereldedir, `git push` tekrar edilir, `git status -sb` ile `[ahead N]` olmadığı doğrulanır.
+- Kullanıcı ekran görüntüsüyle sonuç gösterir; bunlara göre ilerlenir. Değişiklikler önce Claude tarafında gerçek görsellerle denenir (kullanıcı görselleri proje dosyalarına ekleyebilir; lab görselleri herkese açık).
 
 ---
 
@@ -177,7 +219,7 @@ Kurallar: vurgu rengi YALNIZCA sıcak sarı (ana düğme, etkin katman, ilerleme
 CTA düğmesi: dikey degrade `#FFF4C8 → #F9D470 → #EBB041`, metin `#33260A`.
 
 ### 6.3 Arka plan tablosu (`tuval.jpg`, 780×1688, 2×)
-Özgün (hiçbir tablonun kopyası değil), Bob Ross esinli yağlıboya akşam gölü: lavanta/periwinkle gökyüzü, ufukta tereyağı sarısı ışıma, yatay uzamış bulutlar, peri mavisi karlı dağ sırtları + sis bandı, göl yansıması, iki yanda fırça-darbeli (dab) çam ağaçları, sarı-yeşil çimen/kıyı. Üretici: `design-handoff/tools/paint.py` (numpy+scipy+OpenCV; `python paint.py cikti.jpg` ≈ 8 sn). Notlar: OpenCV'de `xphoto.oilPainting` YOK → medyan+bilateral kullanıldı; renkler RGB hesaplanıp yazarken BGR'ye çevrilir (`out[..., ::-1]`). Bilinen eksikler (isteğe bağlı iyileştirme): dağlar biraz "sütunlu", çamlar simetrik; ama kullanıcı beğendi.
+Özgün (hiçbir tablonun kopyası değil), Bob Ross esinli yağlıboya akşam gölü: lavanta/periwinkle gökyüzü, ufukta tereyağı sarısı ışıma, yatay uzamış bulutlar, peri mavisi karlı dağ sırtları + sis bandı, göl yansıması, iki yanda fırça-darbeli (dab) çam ağaçları, sarı-yeşil çimen/kıyı. Üretici: `design-handoff/tools/paint.py` (numpy+scipy+OpenCV; `python paint.py cikti.jpg` ≈ 8 sn). Notlar: OpenCV'de `xphoto.oilPainting` YOK → medyan+bilateral kullanıldı; renkler RGB hesaplanıp yazarken BGR'ye çevrilir (`out[..., ::-1]`). Bilinen eksikler (isteğe bağlı): dağlar biraz "sütunlu", çamlar simetrik; ama kullanıcı beğendi.
 Tüm ekranlarda `object-fit: cover` tam ekran arka plan; Flutter'da `Image.asset` + `BoxFit.cover`.
 
 ### 6.4 Cam (glassmorphism)
@@ -190,8 +232,8 @@ Tüm ekranlarda `object-fit: cover` tam ekran arka plan; Flutter'da `Image.asset
 - **Çift vuruş:** alt çizgi koyu indigo `rgba(38,30,96,.62)` 3.4px + üst çizgi fildişi `#FFF6E6` 1.3px; uçlar yuvarlak.
 - Kesik çizgi `5 6`; köşe tutamaçları 6×6 dolu fildişi kare; düğüm halkaları; kontrol noktası = daire + tik.
 - **Çizilme animasyonu:** `stroke-dashoffset` 1000→0, 1.1 sn yavaşlayarak (`pathLength=1000`). Kesik çizgiler/halkalar 0.7 sn solarak gelir.
-- **Odak ışıltısı (sheen):** yalnız odaktaki çizgide, beyaz 70'lik ışık parçası 3.6 sn döngü.
-- **Yakınlık ışıltısı (proximity glow):** parmak/kalem/imleç yaklaşınca 86 px yarıçaplı radyal maske içindeki çizgiler sarı parlar (`drop-shadow 3px #FFF0B4 + 10px #FFCD5A`). Flutter: pointer/stylus `hover`/`onPointerMove` ile konum → `ShaderMask`/`CustomPainter` ile aynı kopya çizgiler üstüne maskeli.
+- **Odak ışıltısı (sheen):** yalnız odaktaki çizgide, beyaz 70'lik ışık parçası 3.6 sn döngü. Kontur artık gerçek nokta listesi (`contour_trace.points`) üzerinde akar.
+- **Yakınlık ışıltısı (proximity glow):** parmak/kalem/imleç yaklaşınca 86 px yarıçaplı radyal maske içindeki çizgiler sarı parlar (`drop-shadow 3px #FFF0B4 + 10px #FFCD5A`). Flutter: `onPointerMove` konumu → `ShaderMask`/`CustomPainter`.
 - `prefers-reduced-motion` desteği (animasyonlar kapanır).
 - **Cam hap etiketler:** koyu cam, fildişi metin 11.5px, sol baştaki numara mono 10px `#FFD98A`.
 - **Katman seçici:** Referans / Çizgi / Değer / Boş (aktif olan sarı degrade hap).
@@ -200,41 +242,50 @@ Tüm ekranlarda `object-fit: cover` tam ekran arka plan; Flutter'da `Image.asset
 
 ### 6.6 Ekranlar
 1. **Ana ekran (Ana.dc.html, 390×844):** üstte cam çubuk (Brushly logosu, "5 gün" seri çipi, avatar "C"); karşılama "MERHABA, CANSU / Bugün ne çizmek istersin?" (fildişi metin, gökyüzü üstünde, gölge ile); tablo künyesi "Akşam Gölü · Brushly Atölyesi"; "BUGÜNÜN DERSİ" cam kartı (küçük natürmort görseli, "Armut ve Fincan", çipler Orta / 7 adım / ~25 dk, "Derse başla" CTA); hızlı eylemler (Fotoğraf çek, Görsel yükle, Kütüphane); alt cam sekme çubuğu (Ana, Kütüphane, Geçmiş, Profil; aktif sekme sarı).
-2. **Adım ekranı (Main.dc.html, 390×844, etkileşimli):** cam üst çubuk (geri, "Armut ve Fincan", "ORTA SEVİYE · KURŞUN KALEM", rehber aç/kapa göz ikonu); sahne (referans natürmort + rehber katmanı + katman seçici); talimat kartı (6 parçalı ilerleme çubuğu, adım türü etiketi, "ADIM n / 6", başlık, açıklama, **İpucu**, **Sık hata**); alt cam çubuk (✨ Yardım AI, Geri, İleri / son adımda "Çizimimi kontrol et"). Örnek 6 adım: ORAN (referans), KÜTLE (referans), YAPI (çizgi), KONTUR (çizgi), TON (değer), SON (referans, "Çizimimi kontrol et").
-3. **Tasarım dili sayfası (Dil.dc.html, 1280×2640):** ilkeler, palet, 13 rehber ögesi kartı (grid_thirds, center_cross, box_handles, fit_ellipse, axis_line, horizon_line, contour_trace, spotlight, light_arrow, shade_hatch, check_nodes, measure_bracket, proximity_glow), adım türü→rehber tablosu, cam/çizgi spesifikasyonları.
-Not: `Dil.dc.html` içindeki "Cam yüzey" kutusu ve "Çizgi, ışıltı" kutusu yeni cam değerleriyle güncellendi.
+2. **Adım ekranı (Main.dc.html, 390×844, etkileşimli):** cam üst çubuk (geri, "Armut ve Fincan", "ORTA SEVİYE · KURŞUN KALEM", rehber aç/kapa göz ikonu); sahne (referans + rehber katmanı + katman seçici); talimat kartı (ilerleme çubuğu, adım türü etiketi, "ADIM n / 6", başlık, açıklama, **İpucu**, **Sık hata**); alt cam çubuk (✨ Yardım AI, Geri, İleri / son adımda "Çizimimi kontrol et").
+3. **Tasarım dili sayfası (Dil.dc.html, 1280×2640):** ilkeler, palet, 13 rehber ögesi kartı, adım türü→rehber tablosu, cam/çizgi spesifikasyonları.
+4. **Yükleme uyarısı** (henüz tasarlanmadı): metinler `app/core/notices.py`'de; cam kart + sarı CTA ("Anladım, devam et").
 
 ### 6.7 Dosyalar (design-handoff paketi)
-- `design/Ana.dc.html`, `Main.dc.html`, `Dil.dc.html`, `canvas.json` — Claude'un "Design" Artifact türünün `.dc.html` formatı (özel çalışma zamanı `support.js` gerekir; **düz tarayıcıda açılmaz**). Yeni hesapta o tür varsa içe aktarılabilir; yoksa yalnızca ÖNİZLEME PNG'lerine ve yazılı spesifikasyona bak, tasarımı yeniden kurmak için kullan.
-- `design/tuval.jpg` — arka plan tablosu.
-- `design/tokens.json` — jeton dosyası (renk, cam, çizgi, yarıçap, yazı tipi). Flutter tema kodu BUNDAN üretilecek.
-- `design/previews/*.jpg` — ekran önizlemeleri (JPG: ana, adim1_oran, adim2_kutle, adim4_kontur, adim5_ton, tasarim_dili).
-- `tools/paint.py` — tablo üreticisi. `tools/rdc.js` + `blank.html` — `.dc.html` dosyalarını Playwright ile statik PNG'ye çeviren yerel önizleyici.
-- Eski Claude hesabındaki yayınlı tasarım sayfası ÖZELDİR; yeni hesaptan açılmaz. (Bağlantı: claude.ai/artifact/Eguv67RhwfhD6Q5kXyo5A6 — yalnız eski hesap sahibi görür.)
+- `design/Ana.dc.html`, `Main.dc.html`, `Dil.dc.html`, `canvas.json` — Claude "Design" Artifact türünün `.dc.html` formatı (özel çalışma zamanı gerekir; **düz tarayıcıda açılmaz**). Önizleme JPG'lerine ve bu yazılı spesifikasyona bak.
+- `design/tuval.jpg` — arka plan tablosu. `design/tokens.json` — jetonlar (Flutter tema kodu BUNDAN üretilecek). `design/previews/*.jpg` — ekran önizlemeleri.
+- `tools/paint.py` — tablo üreticisi. `tools/rdc.js` + `blank.html` — `.dc.html` → PNG önizleyici.
+- Paket ve önizlemeler claude.ai "brushly" projesinin dosyalarında da var. Eski hesaptaki tasarım sayfası özeldir, yeni hesaptan açılmaz.
 
 ### 6.8 Flutter'a çeviri notları (Phase 2)
-- `design\tokens.json` → `lib/core/theme/tokens.dart` + `ThemeData` (renkler, radius, tipografi).
+- `design\tokens.json` → `lib/core/theme/tokens.dart` + `ThemeData`.
 - `GlassPanel` widget'ı (BackdropFilter + degrade + kenar).
-- `GuidePainter` (`CustomPainter`): `OverlayPack` JSON'unu (0..1 koordinat) ekran boyutuna ölçekleyip çift vuruşla çizer; çizilme animasyonu `PathMetric.extractPath`; yakınlık ışıltısı pointer konumuna bağlı.
+- `GuidePainter` (`CustomPainter`): `OverlayPack` JSON'unu (0..1) ekran boyutuna ölçekleyip çift vuruşla çizer; `contour_trace.points` → `Path`; çizilme animasyonu `PathMetric.extractPath`; yakınlık ışıltısı pointer konumuna bağlı.
 - `PaintBackground` (tam ekran `tuval.jpg`).
 
 ---
 
 ## 7. SIRADAKİ ADIMLAR (öneri sırası)
-1. Bölüm 4.6'daki ❓ teyitler.
-2. 5b'yi gerçek plan/analizle dene (`overlay_preview --plan --analysis --image`).
-3. Adım 5c karnesini çalıştır (`python -m evals.score_plans`) → sonuca göre plan_v3 gerekir mi karar ver → Adım 6 (golden set, enjeksiyon testleri, vb.) → Phase 0.5 biter, yeni STATE.
-4. Phase 1: Flutter iskeleti (önce kurulum kontrolü: Flutter sürümü resmi dokümandan doğrulanır), sonra Phase 2: tokens + GlassPanel + GuidePainter.
+1. **Phase 2 kalanları** (aşağıda 2.); öğreticilik 3. turu (Bölüm 4.7 kalanlar) araya serpiştirilir — sonuç doğrudan uygulamada (`export_demo_lesson` → `flutter run -d chrome`) görülür.
+2. Phase 2 kalanları: Yardım AI / "Çizimimi kontrol et" yer tutucuları, kütüphane/geçmiş/profil sekmeleri, yükleme uyarısı ekranı (`notices.py` metinleri), `material_ui` geçişi (Bölüm 9).
+3. Phase 3+4: FastAPI + PostgreSQL; `LessonRepository` sunucudan okuyacak (arayüz aynı).
+4. Phase 6'dan önce: Bölüm 2.1 (yaş + sağlayıcı + hukuk). Gerçek telefon testi: Samsung A24 (USB hata ayıklama kurulumu o zaman).
+
+---
+
+## 9. MOBİL UYGULAMA (Phase 1–2) — `apps/mobile`
+- Flutter **3.47.9** (stable), Dart 3.13.7, Windows. Paket kimliği `com.brushly.brushly`. Platformlar: android, ios, web. Test: `flutter run -d chrome` (Chrome F12 → Ctrl+Shift+M telefon görünümü). Emülatörler eski (API 25), kullanılmıyor. Visual Studio uyarısı önemsiz (Windows masaüstü hedeflenmiyor).
+- Paketler (`flutter pub add` ile): flutter_riverpod 3.4.3, go_router 18.1.3, dio 5.11.1, google_fonts 9.0.0. freezed/json_serializable henüz yok (modeller elle).
+- **ÖNEMLİ — material_ui:** Flutter 3.47'de Material/Cupertino ayrı paketlere (`material_ui`, `cupertino_ui`) taşınıyor; uygulama şimdilik `package:flutter/material.dart` kullanıyor. `google_fonts` 9 ise `material_ui` tiplerini kullanıyor → `GoogleFonts.*TextTheme()` KULLANILMAZ (tip uyuşmazlığı); yalnız `GoogleFonts.inter().fontFamily` ve `GoogleFonts.jetBrainsMono(textStyle:)`. Tam geçiş (`dart fix --apply --code=migrate_design_widgets`) go_router vb. hazır olunca ayrı adımda.
+- Yapı: `lib/core/theme/{tokens,app_theme}.dart` (tokens.json'dan), `lib/core/widgets/{glass,paint_background}.dart` (GlassPanel, GlassPill, CtaButton, tuval arka planı), `lib/core/router/app_router.dart` (`/`, `/lesson/:id`), `lib/features/home/...` (ana ekran), `lib/features/lesson/data/{lesson_models,lesson_repository}.dart`, `lib/features/lesson/presentation/{lesson_page.dart, widgets/guide_painter|guide_stage|step_card|guide_layer.dart}`.
+- **Örnek ders:** `backend/evals/export_demo_lesson.py` bir lab dersini `apps/mobile/assets/demo/<id>/` klasörüne yazar (`lesson.json` = plan + overlay, + photo/faded_reference/lineart_main/lineart_detail/value_map). Şu an 006 kedi. Yeni ders eklenirse `pubspec.yaml` assets listesine klasör eklenir.
+- **GuidePainter:** çift vuruş (beyaz zeminli Çizgi/Boş katmanında üst çizgi kehribar), kesik çizgi, çizilme animasyonu (1.1 sn), odak konturunda ışık akışı (3.6 sn), yakınlık ışıltısı (86 px), birikimli soluk çizgiler (STATE 4.7 kuralı), karartma, ton şeridi, koyu cam etiketler; bilinmeyen öge türü atlanır; noktasız kontur çizilmez. Hareketi azalt ayarında animasyon kapalı.
+- Testler: `flutter analyze`, `flutter test` (widget: ana ekran → ders → ileri/geri/katman; model çözme). Testte `BrushlyTheme.useGoogleFonts = false`; ders ekranında sürekli animasyon olduğu için `pumpAndSettle` yerine sabit `pump`. Dar ekran taşmalarına karşı satırlardaki metinler `Flexible` + ellipsis.
 
 ---
 
 ## 8. YENİ CLAUDE'A İLK MESAJ (kopyala-yapıştır)
 
 ```
-Merhaba Claude. BRUSHLY adlı mobil uygulamayı (AI çizim öğretmeni) başka bir hesaptan birlikte geliştiriyoruz.
-Ekteki STATE.md dosyasını BAŞTAN SONA oku; çalışma kuralları (Bölüm 0), mimari (2), lab durumu (4), tasarım sistemi (6) bağlayıcı.
+Merhaba Claude. BRUSHLY adlı mobil uygulamayı (AI çizim öğretmeni) birlikte geliştiriyoruz.
+Ekteki STATE.md dosyasını BAŞTAN SONA oku; çalışma kuralları (Bölüm 0), mimari ve yaş/sağlayıcı kararı (2, 2.1), lab durumu (4), tasarım sistemi (6) bağlayıcı.
 Ekte ayrıca design-handoff.zip var (tasarım dosyaları, tokens.json, ekran önizlemeleri, tablo üretici).
-Ben Cansu, Türkçe konuşuyorum, YENİ BAŞLAYANIM: sade, tane tane, tek komutlarla anlat. Kodu sen yazıyorsun, ben VS Code'a kopyalıyorum.
-Lütfen önce: (1) STATE.md'yi kendi cümlelerinle 10 maddede özetle, (2) Bölüm 4.6'daki teyit edilmemiş işleri bana tek tek sor, (3) sonra Adım 5b'yi gerçek verimle denemek için ilerle.
+Ben Cansu, Türkçe konuşuyorum, YENİ BAŞLAYANIM: sade, tane tane, tek komutlarla anlat. Kodu sen yazıyorsun, ben bilgisayarıma koyuyorum (zip + tek komut, Bölüm 5).
+Lütfen önce: (1) STATE.md'yi kendi cümlelerinle 10 maddede özetle, (2) Bölüm 7'deki sıradaki işe başlamak için benden hangi bilgileri/dosyaları istediğini söyle.
 Mimariyi bana söylemeden değiştirme. API anahtarlarını asla isteme.
 ```

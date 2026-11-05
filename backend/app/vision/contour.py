@@ -65,8 +65,8 @@ def _open_on_frame(pts: np.ndarray, W: int, H: int) -> np.ndarray | None:
     return np.array(best)
 
 
-def trace_object(rgb: np.ndarray, bbox) -> list[list[float]] | None:
-    """Tek nesnenin dış hattı (0..1 noktalar) ya da güvenilmezse None."""
+def _grabcut(rgb: np.ndarray, bbox):
+    """(ikili maske 0/255, çalışma W, H, kutu dikdörtgeni) ya da None. trace_object ve subject_mask ortak kullanır."""
     v = [float(x) for x in list(bbox)[:4]]
     bx0, bx1 = sorted((v[0], v[2]))
     by0, by1 = sorted((v[1], v[3]))
@@ -87,6 +87,34 @@ def trace_object(rgb: np.ndarray, bbox) -> list[list[float]] | None:
     m = np.where((mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD), 255, 0).astype(np.uint8)
     m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
     m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+    return m, W, H, r
+
+
+def subject_mask(rgb: np.ndarray, bbox, feather: float = 0.015) -> np.ndarray | None:
+    """Öznenin yumuşak kenarlı maskesi (0..1, rgb ile aynı boyutta). Güvenilmezse None.
+    Çizgi katmanını özneye odaklamak için kullanılır (app.vision.focus)."""
+    g = _grabcut(rgb, bbox)
+    if g is None:
+        return None
+    m, _W, _H, r = g
+    fill = float((m > 0).sum()) / float(r[2] * r[3])
+    if not (MIN_FILL <= fill <= MAX_FILL):
+        return None
+    h, w = rgb.shape[:2]
+    big = cv2.resize(m, (w, h), interpolation=cv2.INTER_LINEAR).astype(np.float32) / 255.0
+    k = max(1, int(feather * max(h, w)))
+    return np.clip(cv2.GaussianBlur(cv2.dilate(big, np.ones((k, k), np.uint8)), (0, 0), k), 0.0, 1.0)
+
+
+def trace_object(rgb: np.ndarray, bbox) -> list[list[float]] | None:
+    """Tek nesnenin dış hattı (0..1 noktalar) ya da güvenilmezse None."""
+    v = [float(x) for x in list(bbox)[:4]]
+    bx0, bx1 = sorted((v[0], v[2]))
+    by0, by1 = sorted((v[1], v[3]))
+    g = _grabcut(rgb, bbox)
+    if g is None:
+        return None
+    m, W, H, r = g
     cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
     if not cs:
         return None

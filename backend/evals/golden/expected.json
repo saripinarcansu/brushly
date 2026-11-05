@@ -573,8 +573,7 @@
     "tur": "block_in",
     "ogeler": {
      "box_handles": 2,
-     "contour_trace": 1,
-     "fit_ellipse": 2
+     "contour_trace": 1
     },
     "cipler": [
      "sol bina cephe",
@@ -587,8 +586,7 @@
     "tur": "block_in",
     "ogeler": {
      "box_handles": 2,
-     "contour_trace": 1,
-     "fit_ellipse": 2
+     "contour_trace": 1
     },
     "cipler": [
      "sol bina cephe",
@@ -600,11 +598,13 @@
    {
     "tur": "structure",
     "ogeler": {
-     "axis_line": 1,
-     "box_handles": 3
+     "axis_line": 8,
+     "focus_node": 1,
+     "horizon_line": 1
     },
     "cipler": [
-     "dikey eksen"
+     "göz hizası",
+     "kaçış noktası"
     ],
     "karartma": false
    },

@@ -210,6 +210,17 @@ def main() -> int:
     plan = make_plan("tr", ["contour"], [["obj_6", "obj_1"]])
     assert list(contour_targets(plan, PERSON)) == ["obj_1"]                        # parça değil, bütün (ana nesne)
 
+    # Öğreticilik 2. tur: sahnede perspektif rehberi
+    from app.ai.overlay.builder import focus_box, needs_perspective
+    assert needs_perspective(STREET) and not needs_perspective(CAT)
+    persp = {"vp": [0.46, 0.63], "rays": [[0, 0], [1, 0], [0, 1], [1, 1], [1, .3]]}
+    p = build_overlays(make_plan("tr", ["structure"], [["obj_1"]]), STREET, perspective=persp).steps[0]
+    assert kinds(p).count("axis_line") == 5 and "horizon_line" in kinds(p) and "focus_node" in kinds(p)
+    assert {c.text for c in p.chips} >= {"kaçış noktası", "göz hizası"}
+    p = build_overlays(make_plan("tr", ["structure"], [["obj_1"]]), CAT, perspective=persp).steps[0]
+    assert "focus_node" not in kinds(p)                                            # özne görselinde perspektif çizilmez
+    assert focus_box(CAT) == [0.1, 0.1, 0.9, 1.0] and focus_box(STREET) is None
+
     fails += check_contour_cv()
     print(f"{n_items} rehber ögesi üretildi, hata: {fails}")
     print("TAMAM" if fails == 0 else "BAŞARISIZ")

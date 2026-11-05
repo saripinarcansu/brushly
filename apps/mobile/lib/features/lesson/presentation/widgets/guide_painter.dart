@@ -12,6 +12,7 @@ import '../../data/lesson_models.dart';
 /// - [sheen] 0→1 döngü: odaktaki kontur üzerinde akan ışık.
 /// - [glowAt]: parmak/imleç konumu; yakınındaki çizgiler sarı parlar.
 /// - [faint]: önceki adımların çizgileri (soluk, ışıltısız) — birikimli çizim.
+/// - [onLight]: beyaz zeminli katman (Çizgi / Boş): fildişi üst çizgi görünmez, kehribar sarısı kullanılır.
 class GuidePainter extends CustomPainter {
   GuidePainter({
     required this.items,
@@ -19,6 +20,7 @@ class GuidePainter extends CustomPainter {
     this.sheen,
     this.glowAt,
     this.faint = false,
+    this.onLight = false,
   });
 
   final List<GuideItem> items;
@@ -26,9 +28,10 @@ class GuidePainter extends CustomPainter {
   final double? sheen;
   final Offset? glowAt;
   final bool faint;
+  final bool onLight;
 
   static const _under = BrushlyGuide.underStroke;
-  static const _over = BrushlyGuide.overStroke;
+  Color get _over => onLight ? BrushlyColors.amber : BrushlyGuide.overStroke;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -334,7 +337,12 @@ class GuidePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant GuidePainter old) =>
-      old.items != items || old.progress != progress || old.sheen != sheen || old.glowAt != glowAt || old.faint != faint;
+      old.items != items ||
+      old.progress != progress ||
+      old.sheen != sheen ||
+      old.glowAt != glowAt ||
+      old.faint != faint ||
+      old.onLight != onLight;
 }
 
 /// Karartma: odak bölgesi dışını hafifçe karartır (dim_outside).

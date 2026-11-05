@@ -25,7 +25,7 @@ from pathlib import Path
 from types import SimpleNamespace as NS
 
 from app.ai.overlay import build_overlays
-from app.ai.overlay.builder import contour_targets
+from app.ai.overlay.builder import contour_targets, focus_box, needs_perspective
 from app.ai.schemas.plan import DEFAULT_LAYER, Plan, Step
 
 INK, IVORY = "rgba(38,30,96,.62)", "#FFF6E6"
@@ -44,6 +44,7 @@ h1{margin:0;padding:28px 24px 4px;color:#FFFCF2;font-weight:600;letter-spacing:-
 .stage{position:relative;border-radius:18px;overflow:hidden;background:#5B5A9C;touch-action:none}
 .stage img{display:block;width:100%}
 .prev{opacity:.33}.prev .gl{stroke:#E9E2FF}
+.light .gl{stroke:#E8AE3C}.light .prev .gl{stroke:#E8AE3C}
 .bar{display:flex;gap:8px;padding:0 24px 18px}.bar button{font:500 12px Inter,sans-serif;border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:6px 12px;background:rgba(255,252,246,.2);color:#FFFCF2;cursor:pointer}
 .bar button.on{background:linear-gradient(#FFF4C8,#F9D470 55%,#EBB041);color:#33260A}
 .stage svg{position:absolute;inset:0;width:100%;height:100%}
@@ -206,7 +207,8 @@ def _card(step, plan_step, img_uri: str, W: float, H: float, aspect: float, prev
            f'<g class="prev">{prev}</g><g id="{gid}">{body}</g></svg>')
     glow = (f'<svg class="ovs glow" viewBox="0 0 {W} {H}" preserveAspectRatio="none" aria-hidden="true"><use href="#{gid}"/></svg>'
             if step.proximity_glow else "")
-    return f"""<div class="card"><div class="hd"><span class="tag">{html.escape(step.step_type.upper())}</span><span class="n">ADIM {step.step_index} · {html.escape(step.guide_layer)}</span></div>
+    light = " light" if step.guide_layer.startswith("lineart") else ""  # beyaz çizgi katmanında fildişi görünmez -> kehribar
+    return f"""<div class="card{light}"><div class="hd"><span class="tag">{html.escape(step.step_type.upper())}</span><span class="n">ADIM {step.step_index} · {html.escape(step.guide_layer)}</span></div>
 <div class="stage" style="aspect-ratio:{aspect:.4f}"><img src="{img_uri}" data-layer="{html.escape(step.guide_layer)}" alt="">{svg}{glow}{_place_html(step)}</div>
 <div class="title">{html.escape(plan_step.title)}</div><p class="ins">{html.escape(plan_step.instruction)}</p>
 <details><summary>ham JSON</summary><pre>{html.escape(step.model_dump_json(indent=1))}</pre></details></div>"""
@@ -251,11 +253,16 @@ def _value_preview(rgb):
     return pal[q]
 
 
-def _layer_uris(rgb) -> dict:
-    """Uygulamadaki katman adları -> görsel (data URI)."""
+def _layer_uris(rgb, focus=None) -> dict:
+    """Uygulamadaki katman adları -> görsel (data URI). focus: ana nesne kutusu -> çizgi katmanı özneye odaklanır."""
+    from app.vision.contour import subject_mask
+    from app.vision.focus import focus_layer
     from app.vision.lineart import line_art
     from app.vision.preprocess import faded_reference, resize_max_side
     small = resize_max_side(rgb, 1000)
+    mask = subject_mask(small, focus) if focus else None
+    _line = line_art
+    line_art = lambda img, d: focus_layer(_line(img, d), mask)  # noqa: E731
     gray3 = lambda a: a if a.ndim == 3 else __import__("numpy").stack([a] * 3, axis=-1)  # noqa: E731
     return {
         "photo": _jpeg_uri(small),
@@ -301,11 +308,16 @@ def main() -> int:
         from app.vision.contour import trace_objects
         contours = trace_objects(rgb, contour_targets(plan, analysis))
         print(f"Kontur: {len(contours)} nesne izlendi " + (str(sorted(contours)) if contours else "(güvenilir kontur yok)"))
-    pack = build_overlays(plan, analysis, contours)
+    persp = None
+    if needs_perspective(analysis):
+        from app.vision.perspective import vanishing_point
+        persp = vanishing_point(rgb)
+        print("Perspektif: " + (f"kaçış noktası {persp['vp']} (destek {persp['support']})" if persp else "bulunamadı"))
+    pack = build_overlays(plan, analysis, contours, persp)
     W = 1000.0; H = round(W * h / w, 1)
     global _WH
     _WH = (W, H)
-    layers = _layer_uris(rgb)
+    layers = _layer_uris(rgb, focus_box(analysis))
     uri = layers["photo"]
     cards = "\n".join(_card(so, ps, uri, W, H, w / h, pack.steps[:i])
                       for i, (so, ps) in enumerate(zip(pack.steps, plan.steps)))
