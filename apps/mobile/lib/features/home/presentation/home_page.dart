@@ -225,25 +225,32 @@ class _QuickActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget tile(IconData icon, String label) => Expanded(
-          child: GlassPanel(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            child: Column(children: [
-              Icon(icon, color: BrushlyColors.periwinkle, size: 26),
-              const SizedBox(height: 6),
-              Text(label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: BrushlyColors.ink)),
-            ]),
+    Widget tile(IconData icon, String label, VoidCallback onTap) => Expanded(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: GlassPanel(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              child: Column(children: [
+                Icon(icon, color: BrushlyColors.periwinkle, size: 26),
+                const SizedBox(height: 6),
+                Text(label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: BrushlyColors.ink)),
+              ]),
+            ),
           ),
         );
+    // Fotoğraf çekmek de bir yüklemedir: ikisi de önce yükleme uyarısına gider.
     return Row(children: [
-      tile(Icons.photo_camera_outlined, 'Fotoğraf çek'),
+      tile(Icons.photo_camera_outlined, 'Fotoğraf çek', () => context.go('/upload')),
       const SizedBox(width: 10),
-      tile(Icons.upload_rounded, 'Görsel yükle'),
+      tile(Icons.upload_rounded, 'Görsel yükle', () => context.go('/upload')),
       const SizedBox(width: 10),
-      tile(Icons.grid_view_rounded, 'Kütüphane'),
+      tile(Icons.grid_view_rounded, 'Kütüphane', () => ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('Kütüphane yakında geliyor.'), behavior: SnackBarBehavior.floating))),
     ]);
   }
 }

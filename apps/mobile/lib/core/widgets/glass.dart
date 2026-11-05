@@ -81,47 +81,51 @@ class GlassPill extends StatelessWidget {
   }
 }
 
-/// Ana eylem düğmesi: sarı degrade (STATE 6.2 "CTA").
+/// Ana eylem düğmesi: sarı degrade (STATE 6.2 "CTA"). [onPressed] null ise düğme soluk ve basılamaz.
 class CtaButton extends StatelessWidget {
   const CtaButton({super.key, required this.label, required this.onPressed, this.icon = Icons.arrow_forward_rounded});
 
   final String label;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final IconData icon;
 
   @override
   Widget build(BuildContext context) {
     final r = BorderRadius.circular(BrushlyRadii.pill);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: r,
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [BrushlyColors.ctaTop, BrushlyColors.ctaMid, BrushlyColors.ctaBottom],
-          stops: [0, .55, 1],
-        ),
-        boxShadow: const [BoxShadow(color: Color(0x66C88A1E), blurRadius: 16, offset: Offset(0, 8), spreadRadius: -6)],
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
+    return AnimatedOpacity(
+      duration: const Duration(milliseconds: 200),
+      opacity: onPressed == null ? .45 : 1,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
           borderRadius: r,
-          onTap: onPressed,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Text(label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: BrushlyColors.ctaText)),
-                ),
-                const SizedBox(width: 10),
-                Icon(icon, size: 20, color: BrushlyColors.ctaText),
-              ],
+          gradient: const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [BrushlyColors.ctaTop, BrushlyColors.ctaMid, BrushlyColors.ctaBottom],
+            stops: [0, .55, 1],
+          ),
+          boxShadow: const [BoxShadow(color: Color(0x66C88A1E), blurRadius: 16, offset: Offset(0, 8), spreadRadius: -6)],
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: r,
+            onTap: onPressed,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: BrushlyColors.ctaText)),
+                  ),
+                  const SizedBox(width: 10),
+                  Icon(icon, size: 20, color: BrushlyColors.ctaText),
+                ],
+              ),
             ),
           ),
         ),

@@ -1,4 +1,4 @@
-# BRUSHLY — PROJE DURUMU (STATE) · v2026-11-05d
+# BRUSHLY — PROJE DURUMU (STATE) · v2026-11-05e
 
 > Bu dosya projenin TEK doğruluk kaynağıdır. Yeni bir Claude sohbetine/hesabına bunu verirsen kaldığımız yerden devam edebilir.
 > Güncellerken dosyanın TAMAMI değiştirilir ("sonuna ekle" yöntemi kullanılmaz). Konum: `docs\STATE.md`.
@@ -36,9 +36,18 @@ Brushly bir görsel ÜRETİCİ DEĞİLDİR. Kullanıcı kendi eliyle (kâğıda)
 
 - **Hedef kitle (kullanıcı kararı, 2026-11-05): çocuklar, gençler ve yetişkinler.** → Bölüm 2.1'deki zorunlu kararı doğurur.
 - **Seviyeler ve adım sayıları:** Beginner 10–14 · Intermediate 7–9 · Advanced 4–6 · Professional 3–4.
-- **Teknikler:** pencil (kurşun kalem), charcoal, ink, watercolor, colored_pencil.
+- **Teknikler:** pencil (kurşun kalem), charcoal, ink, watercolor, colored_pencil. **Eklenecek:** oil (yağlı boya), acrylic (akrilik) → Bölüm 1.1.
 - **Özellikler (yol haritasına dağılmış):** görsel rehber katmanları (overlay), adım ekranı, Yardım AI, "Çizimimi Kontrol Et" (değerlendirme), çocuk modu, kütüphane, kişiselleştirme, oyunlaştırma, admin paneli, mağaza yayını. **Diller: TR + EN.**
 - Kâğıda çizim varsayımı (dijital tuval değil).
+
+### 1.1 MALZEME REHBERİ (kullanıcı isteği, 2026-11-05 — ONAYLANDI, "çok önemli")
+Kullanıcı yalnız "nereye" değil "**neyle ve nasıl**" çizeceğini de öğrenmeli:
+- **Ders başında iki soru:** "Neyle çizmek istersin?" (teknik; yağlı boya + akrilik dahil) ve "Elinde hangi malzemeler var?" (ör. yalnız HB ve 2B → 8B önerilmez).
+- **Adım adım araç:** her adımda hangi kalem (H / HB / 2B / 4B / 6B / 8B, ne kadar bastırarak), hangi fırça (yassı, kedi dili, yuvarlak; numara), hangi renkler ve **hangi oranda karışım** (ör. "2 ölçü beyaz + 1 sarı okr + bir damla ultramarin").
+- **İlkeye uygun yapılış ("AI önerir, CV ölçer, kod hesaplar"):** kalem sertliği değer haritasından (açık bölge → H/HB, en koyu → 6B/8B) KODLA; renk tarifi fotoğraftaki hedef renkten ve sınırlı bir tüp setinden KODLA (boyalar ışık gibi karışmaz → pigment karışım modeli; hazır kütüphanelerin lisansı araştırılacak, ör. bazıları ticari kullanıma kapalı); fırça adım türünden KODLA. AI yalnız açıklama metnini yazar.
+- **Şema değişikliği (onaylı):** plan adımına `tools` alanı (kalem / fırça / renk tarifi). Malzeme listesi de kullanıcının elindekilere göre.
+- **Çocuk güvenliği:** çocuk modunda yağlı boya yerine suyla karışan boya; terebentin vb. çözücü önerilmez.
+- **Zamanlama (kullanıcıyla kararlaştırıldı):** önce uygulama uçtan uca çalışsın. Kalem sertliği (kolay) öğreticilik 3. turunda örnek derse; renk karışımı + fırça + teknik/malzeme soruları Phase 7'de (önce araştırma, sonra gerçek fotoğraflarla test).
 
 ---
 
@@ -71,11 +80,11 @@ Brushly bir görsel ÜRETİCİ DEĞİLDİR. Kullanıcı kendi eliyle (kâğıda)
 | 0 | Mimari / karar | ✅ bitti |
 | 0.5 | AI/CV Kalite Laboratuvarı | ✅ bitti (`lab-v1`); öğreticilik iyileştirmeleri sürecek (Bölüm 4.7) |
 | 1 | Flutter iskeleti | ✅ bitti (Bölüm 9) |
-| **2** | **UI / tasarım sistemi** | 🟡 ana ekran + adım ekranı (örnek dersle) çalışıyor (Bölüm 9) |
+| **2** | **UI / tasarım sistemi** | 🟡 ana ekran + adım ekranı (örnek dersle) + yükleme uyarısı ekranı çalışıyor (Bölüm 9) |
 | 3+4 | FastAPI + PostgreSQL | ⏳ |
 | 5 | Yükleme (uyarı metni hazır: `app/core/notices.py`) | ⏳ |
 | 6 | AI analiz (yayın sağlayıcısı + yaş kararı, Bölüm 2.1) | ⏳ |
-| 7 | Plan | ⏳ |
+| 7 | Plan + **Malzeme rehberi** (Bölüm 1.1) | ⏳ |
 | 8 | Adım ekranı | ⏳ |
 | 8.5 | Mini kütüphane | ⏳ |
 | 9 | AI Yardım | ⏳ |
@@ -244,7 +253,7 @@ Tüm ekranlarda `object-fit: cover` tam ekran arka plan; Flutter'da `Image.asset
 1. **Ana ekran (Ana.dc.html, 390×844):** üstte cam çubuk (Brushly logosu, "5 gün" seri çipi, avatar "C"); karşılama "MERHABA, CANSU / Bugün ne çizmek istersin?" (fildişi metin, gökyüzü üstünde, gölge ile); tablo künyesi "Akşam Gölü · Brushly Atölyesi"; "BUGÜNÜN DERSİ" cam kartı (küçük natürmort görseli, "Armut ve Fincan", çipler Orta / 7 adım / ~25 dk, "Derse başla" CTA); hızlı eylemler (Fotoğraf çek, Görsel yükle, Kütüphane); alt cam sekme çubuğu (Ana, Kütüphane, Geçmiş, Profil; aktif sekme sarı).
 2. **Adım ekranı (Main.dc.html, 390×844, etkileşimli):** cam üst çubuk (geri, "Armut ve Fincan", "ORTA SEVİYE · KURŞUN KALEM", rehber aç/kapa göz ikonu); sahne (referans + rehber katmanı + katman seçici); talimat kartı (ilerleme çubuğu, adım türü etiketi, "ADIM n / 6", başlık, açıklama, **İpucu**, **Sık hata**); alt cam çubuk (✨ Yardım AI, Geri, İleri / son adımda "Çizimimi kontrol et").
 3. **Tasarım dili sayfası (Dil.dc.html, 1280×2640):** ilkeler, palet, 13 rehber ögesi kartı, adım türü→rehber tablosu, cam/çizgi spesifikasyonları.
-4. **Yükleme uyarısı** (henüz tasarlanmadı): metinler `app/core/notices.py`'de; cam kart + sarı CTA ("Anladım, devam et").
+4. **Yükleme uyarısı** (Flutter'da yapıldı, `/upload`): cam kart, "DENEME SÜRÜMÜ" etiketi, metin, maddeler (yapma = gri yasak simgesi, yap = çam yeşili tik), "Okudum, anladım" kutusu işaretlenmeden sarı CTA soluk ve basılamaz. Onaydan sonra "Görselini seç" (Fotoğraf çek / Galeriden seç — seçici Phase 5) + "Uyarıyı tekrar oku".
 
 ### 6.7 Dosyalar (design-handoff paketi)
 - `design/Ana.dc.html`, `Main.dc.html`, `Dil.dc.html`, `canvas.json` — Claude "Design" Artifact türünün `.dc.html` formatı (özel çalışma zamanı gerekir; **düz tarayıcıda açılmaz**). Önizleme JPG'lerine ve bu yazılı spesifikasyona bak.
@@ -262,7 +271,7 @@ Tüm ekranlarda `object-fit: cover` tam ekran arka plan; Flutter'da `Image.asset
 
 ## 7. SIRADAKİ ADIMLAR (öneri sırası)
 1. **Phase 2 kalanları** (aşağıda 2.); öğreticilik 3. turu (Bölüm 4.7 kalanlar) araya serpiştirilir — sonuç doğrudan uygulamada (`export_demo_lesson` → `flutter run -d chrome`) görülür.
-2. Phase 2 kalanları: Yardım AI / "Çizimimi kontrol et" yer tutucuları, kütüphane/geçmiş/profil sekmeleri, yükleme uyarısı ekranı (`notices.py` metinleri), `material_ui` geçişi (Bölüm 9).
+2. Phase 2 kalanları: Yardım AI / "Çizimimi kontrol et" yer tutucuları, kütüphane/geçmiş/profil sekmeleri, `material_ui` geçişi (Bölüm 9). (Yükleme uyarısı ekranı yapıldı.)
 3. Phase 3+4: FastAPI + PostgreSQL; `LessonRepository` sunucudan okuyacak (arayüz aynı).
 4. Phase 6'dan önce: Bölüm 2.1 (yaş + sağlayıcı + hukuk). Gerçek telefon testi: Samsung A24 (USB hata ayıklama kurulumu o zaman).
 
@@ -275,7 +284,8 @@ Tüm ekranlarda `object-fit: cover` tam ekran arka plan; Flutter'da `Image.asset
 - Yapı: `lib/core/theme/{tokens,app_theme}.dart` (tokens.json'dan), `lib/core/widgets/{glass,paint_background}.dart` (GlassPanel, GlassPill, CtaButton, tuval arka planı), `lib/core/router/app_router.dart` (`/`, `/lesson/:id`), `lib/features/home/...` (ana ekran), `lib/features/lesson/data/{lesson_models,lesson_repository}.dart`, `lib/features/lesson/presentation/{lesson_page.dart, widgets/guide_painter|guide_stage|step_card|guide_layer.dart}`.
 - **Örnek ders:** `backend/evals/export_demo_lesson.py` bir lab dersini `apps/mobile/assets/demo/<id>/` klasörüne yazar (`lesson.json` = plan + overlay, + photo/faded_reference/lineart_main/lineart_detail/value_map). Şu an 006 kedi. Yeni ders eklenirse `pubspec.yaml` assets listesine klasör eklenir.
 - **GuidePainter:** çift vuruş (beyaz zeminli Çizgi/Boş katmanında üst çizgi kehribar), kesik çizgi, çizilme animasyonu (1.1 sn), odak konturunda ışık akışı (3.6 sn), yakınlık ışıltısı (86 px), birikimli soluk çizgiler (STATE 4.7 kuralı), karartma, ton şeridi, koyu cam etiketler; bilinmeyen öge türü atlanır; noktasız kontur çizilmez. Hareketi azalt ayarında animasyon kapalı.
-- Testler: `flutter analyze`, `flutter test` (widget: ana ekran → ders → ileri/geri/katman; model çözme). Testte `BrushlyTheme.useGoogleFonts = false`; ders ekranında sürekli animasyon olduğu için `pumpAndSettle` yerine sabit `pump`. Dar ekran taşmalarına karşı satırlardaki metinler `Flexible` + ellipsis.
+- **Yükleme uyarısı:** `lib/features/upload/data/upload_notice.dart` (`notices.py` metinlerinin kopyası + `NoticeBullet.good`; `kUploadTier = 'free_lab'`; `uploadAckProvider` onay durumu — şimdilik yalnız uygulama açıkken hatırlanır, kalıcı saklama ve sunucu Phase 3), `lib/features/upload/presentation/upload_page.dart`. Ana ekranda "Fotoğraf çek" ve "Görsel yükle" → `/upload`; "Kütüphane" → "yakında". `CtaButton.onPressed` null olabilir (soluk, basılamaz).
+- Testler: `flutter analyze`, `flutter test` (widget: ana ekran → ders → ileri/geri/katman; model çözme; yükleme: onaysız geçilmez, onaylı seçim ekranı, metin kuralları). Testte `BrushlyTheme.useGoogleFonts = false`; ders ekranında sürekli animasyon olduğu için `pumpAndSettle` yerine sabit `pump`. Dar ekran taşmalarına karşı satırlardaki metinler `Flexible` + ellipsis.
 
 ---
 
