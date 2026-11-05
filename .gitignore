@@ -17,3 +17,5 @@ backend/evals/outputs/*
 Thumbs.db
 .DS_Store
 outputs/
+
+apps/_deneme_antigravity/
