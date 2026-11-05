@@ -1,0 +1,885 @@
+{
+ "id": "006",
+ "title": "Tekir Kedi",
+ "source_file": "006_animal_kedi",
+ "level": "intermediate",
+ "technique": "pencil",
+ "language": "tr",
+ "image": {
+  "width": 1080,
+  "height": 828
+ },
+ "layers": {
+  "photo": "photo.jpg",
+  "faded_reference": "faded_reference.jpg",
+  "lineart_main": "lineart_main.png",
+  "lineart_detail": "lineart_detail.png",
+  "value_map": "value_map.jpg"
+ },
+ "plan": {
+  "schema_version": "1.0",
+  "level": "intermediate",
+  "technique": "pencil",
+  "language": "tr",
+  "mode": "subject",
+  "source": "ai",
+  "summary": "Bir kedi portresini temel oranları kullanarak, tüyleri ve yüz hatlarını detaylandırarak çizeceksin.",
+  "materials": [
+   "Kurşun kalem (HB ve 4B)",
+   "Silgi",
+   "Çizim kağıdı",
+   "Cetvel (isteğe bağlı)"
+  ],
+  "steps": [
+   {
+    "index": 1,
+    "title": "Ana hatları belirle",
+    "instruction": "Sayfanın ortasına kedinin başının genişliğini ve boyunu basit bir daireyle hafifçe işaretle. Başın merkezinden geçen dikey bir çizgi çekerek simetrisini korumana yardımcı olacak bir rehber oluştur.",
+    "step_type": "proportion",
+    "guide_layer": "faded_reference",
+    "focus_object_ids": [
+     "obj_1"
+    ],
+    "tip": "Başın merkez çizgisi, gözlerin ve burnun yerini doğru belirlemeni sağlayacaktır.",
+    "common_mistake": "Çizgileri çok koyu çizmek, ileride düzeltme yapmanı zorlaştırır; her zaman çok hafif bastır."
+   },
+   {
+    "index": 2,
+    "title": "Yüzün temel yapılarını yerleştir",
+    "instruction": "Gözlerin, burnun ve kulakların kabaca nerelerde duracağını basit geometrik şekillerle göster. Yüzün genişliğini ve kulakların konumunu, ana hatlarınla oranlayarak kontrol et.",
+    "step_type": "block_in",
+    "guide_layer": "faded_reference",
+    "focus_object_ids": [
+     "obj_1",
+     "obj_5"
+    ],
+    "tip": "Kulakların açısına ve kafa üzerindeki yerleşimine dikkat et, bu kedinin ifadesini belirler.",
+    "common_mistake": "Şekilleri birbirine çok yakın çizmek, yüzün sıkışık görünmesine neden olur."
+   },
+   {
+    "index": 3,
+    "title": "Gözleri ve burnu çiz",
+    "instruction": "Gözlerin badem şeklindeki konturunu ve burnun merkezindeki küçük üçgen yapısını netleştir. Gözbebeklerini merkezde simetrik şekilde hizalamaya özen göster.",
+    "step_type": "structure",
+    "guide_layer": "lineart_main",
+    "focus_object_ids": [
+     "obj_2",
+     "obj_3",
+     "obj_4"
+    ],
+    "tip": "Gözlerin bakış açısını yakalamak için gözbebeklerinin arasındaki mesafeyi ölç.",
+    "common_mistake": "Gözleri birbirinden farklı boyutlarda çizmek, kedinin yüzündeki bakış derinliğini bozar."
+   },
+   {
+    "index": 4,
+    "title": "Hatları belirginleştir",
+    "instruction": "Yüzün genel hatlarını, kulakların sivri uçlarını ve çene hattını daha kararlı çizgilerle belirle. Yüzün simetrik olmasına dikkat ederek ana dış konturu tamamla.",
+    "step_type": "contour",
+    "guide_layer": "lineart_main",
+    "focus_object_ids": [
+     "obj_1",
+     "obj_5"
+    ],
+    "tip": "Konturları tek bir çizgi yerine, tüylü bir yapı olduğunu hissettirecek kısa ve yumuşak vuruşlarla oluştur.",
+    "common_mistake": "Konturları çok keskin ve düz çizgilerle çizmek, hayvanın doğal yumuşaklığını yok eder."
+   },
+   {
+    "index": 5,
+    "title": "Tonlama yap",
+    "instruction": "Işığın geldiği yönü düşünerek yüzdeki gölgeli kısımları, göz altlarını ve burnun kenarlarını hafifçe karala. Derinlik kazandırmak için gözbebeklerini iyice koyulaştır ama parlamaları için küçük birer beyaz nokta bırak.",
+    "step_type": "value",
+    "guide_layer": "value_map",
+    "focus_object_ids": [
+     "obj_2",
+     "obj_3",
+     "obj_4"
+    ],
+    "tip": "Göz içindeki derinliği vermek için geçişlerin yumuşak ve kademeli olsun.",
+    "common_mistake": "Gözün tamamını aynı tonla boyamak, bakışın donuk ve cansız görünmesine sebep olur."
+   },
+   {
+    "index": 6,
+    "title": "Kürk dokusunu ekle",
+    "instruction": "Yüzün genelindeki kürk desenlerini küçük, yönlü çizgilerle tüylerin çıkış yönüne göre işle. Alın ve yanak bölgesindeki çizgileri daha kısa vuruşlarla vurgula.",
+    "step_type": "texture",
+    "guide_layer": "lineart_detail",
+    "focus_object_ids": [
+     "obj_1"
+    ],
+    "tip": "Tüylerin dokusunu verirken kalemini her zaman tüyün uzadığı yöne doğru hareket ettir.",
+    "common_mistake": "Tüm tüyleri aynı yönde ve uzunlukta çizmek, kürkün doğal karmaşasını ve derinliğini yok eder."
+   },
+   {
+    "index": 7,
+    "title": "Bıyıkları çiz",
+    "instruction": "En son olarak, burnun iki yanından çıkan ince ve uzun bıyıkları tek seferde gelen seri çizgilerle ekle. Çizgilerin kavisli olmasına ve yüzdeki hareketliliği yansıtmasına dikkat et.",
+    "step_type": "detail",
+    "guide_layer": "lineart_detail",
+    "focus_object_ids": [
+     "obj_6"
+    ],
+    "tip": "Bıyıklar için kalemini hafifçe çekerek uç kısımlarının incelmesini sağla.",
+    "common_mistake": "Bıyıkları çok kalın ve düz çizgilerle çizmek, onların doğal esnekliğini bozar."
+   },
+   {
+    "index": 8,
+    "title": "Son dokunuşlar",
+    "instruction": "Çizimine uzaktan bak, ışık ve gölge dengesini gözden geçir. Fazla koyu olduğunu düşündüğün yerleri silgiyle hafiflet veya detayları netleştirmek için çizgilerini güçlendir.",
+    "step_type": "finish",
+    "guide_layer": "none",
+    "focus_object_ids": [],
+    "tip": "Eserine biraz mesafe koyarak bakmak, hataları daha kolay görmeni sağlar.",
+    "common_mistake": "Detaylara çok boğulup resmin genelindeki ışık dengesini gözden kaçırmak."
+   }
+  ],
+  "analysis_ref": {
+   "image_sha256": "5fca3f4a9fdc5ef22fa00aeb6238858c5761f257ca95e94c98e6e9ba0902303e",
+   "analysis_prompt_version": "analysis_v2",
+   "analysis_schema_version": "1.1"
+  }
+ },
+ "overlay": {
+  "version": "1.0",
+  "language": "tr",
+  "steps": [
+   {
+    "step_index": 1,
+    "step_type": "proportion",
+    "guide_layer": "faded_reference",
+    "items": [
+     {
+      "kind": "fit_ellipse",
+      "object_id": null,
+      "style": "dashed",
+      "emphasis": "normal",
+      "bbox": null,
+      "center": [
+       0.3795,
+       0.4305
+      ],
+      "radii": [
+       0.262,
+       0.3045
+      ],
+      "points": null,
+      "text": null
+     },
+     {
+      "kind": "axis_line",
+      "object_id": null,
+      "style": "solid",
+      "emphasis": "normal",
+      "bbox": null,
+      "center": null,
+      "radii": null,
+      "points": [
+       [
+        0.3795,
+        0.106
+       ],
+       [
+        0.3795,
+        0.755
+       ]
+      ],
+      "text": null
+     }
+    ],
+    "chips": [
+     {
+      "text": "ana form",
+      "index": "01",
+      "anchor": [
+       0.1175,
+       0.4305
+      ],
+      "placement": "right"
+     },
+     {
+      "text": "orta çizgi",
+      "index": null,
+      "anchor": [
+       0.3795,
+       0.106
+      ],
+      "placement": "right"
+     }
+    ],
+    "dim_outside": null,
+    "tone_strip": false,
+    "proximity_glow": true
+   },
+   {
+    "step_index": 2,
+    "step_type": "block_in",
+    "guide_layer": "faded_reference",
+    "items": [
+     {
+      "kind": "contour_trace",
+      "object_id": "obj_1",
+      "style": "dashed",
+      "emphasis": "soft",
+      "bbox": [
+       0.092,
+       0.146,
+       0.893,
+       1.0
+      ],
+      "center": null,
+      "radii": null,
+      "points": [
+       [
+        0.863,
+        0.9541
+       ],
+       [
+        0.6164,
+        0.7806
+       ],
+       [
+        0.6067,
+        0.1658
+       ],
+       [
+        0.4814,
+        0.2679
+       ],
+       [
+        0.3092,
+        0.2704
+       ],
+       [
+        0.1859,
+        0.1429
+       ],
+       [
+        0.1487,
+        0.1811
+       ],
+       [
+        0.1272,
+        0.9872
+       ]
+      ],
+      "text": null
+     },
+     {
+      "kind": "contour_trace",
+      "object_id": "obj_5",
+      "style": "dashed",
+      "emphasis": "soft",
+      "bbox": [
+       0.142,
+       0.146,
+       0.626,
+       0.411
+      ],
+      "center": null,
+      "radii": null,
+      "points": [
+       [
+        0.1526,
+        0.1633
+       ],
+       [
+        0.1703,
+        0.4439
+       ],
+       [
+        0.593,
+        0.4439
+       ],
+       [
+        0.6204,
+        0.2806
+       ],
+       [
+        0.6027,
+        0.1633
+       ],
+       [
+        0.4658,
+        0.2755
+       ],
+       [
+        0.3092,
+        0.2704
+       ],
+       [
+        0.2094,
+        0.1582
+       ],
+       [
+        0.1526,
+        0.1633
+       ]
+      ],
+      "text": null
+     }
+    ],
+    "chips": [
+     {
+      "text": "kedi",
+      "index": "01",
+      "anchor": [
+       0.4925,
+       0.146
+      ],
+      "placement": "above"
+     },
+     {
+      "text": "kulaklar",
+      "index": "02",
+      "anchor": [
+       0.384,
+       0.146
+      ],
+      "placement": "below"
+     }
+    ],
+    "dim_outside": null,
+    "tone_strip": false,
+    "proximity_glow": true
+   },
+   {
+    "step_index": 3,
+    "step_type": "structure",
+    "guide_layer": "lineart_main",
+    "items": [
+     {
+      "kind": "axis_line",
+      "object_id": null,
+      "style": "solid",
+      "emphasis": "normal",
+      "bbox": null,
+      "center": null,
+      "radii": null,
+      "points": [
+       [
+        0.375,
+        0.425
+       ],
+       [
+        0.375,
+        0.755
+       ]
+      ],
+      "text": null
+     },
+     {
+      "kind": "axis_line",
+      "object_id": null,
+      "style": "dashed",
+      "emphasis": "soft",
+      "bbox": null,
+      "center": null,
+      "radii": null,
+      "points": [
+       [
+        0.2055,
+        0.5195
+       ],
+       [
+        0.5515,
+        0.5225
+       ]
+      ],
+      "text": null
+     },
+     {
+      "kind": "box_handles",
+      "object_id": "obj_2",
+      "style": "solid",
+      "emphasis": "soft",
+      "bbox": [
+       0.167,
+       0.46,
+       0.324,
+       0.579
+      ],
+      "center": null,
+      "radii": null,
+      "points": null,
+      "text": null
+     },
+     {
+      "kind": "box_handles",
+      "object_id": "obj_3",
+      "style": "solid",
+      "emphasis": "soft",
+      "bbox": [
+       0.434,
+       0.462,
+       0.589,
+       0.583
+      ],
+      "center": null,
+      "radii": null,
+      "points": null,
+      "text": null
+     },
+     {
+      "kind": "box_handles",
+      "object_id": "obj_4",
+      "style": "solid",
+      "emphasis": "soft",
+      "bbox": [
+       0.306,
+       0.582,
+       0.444,
+       0.72
+      ],
+      "center": null,
+      "radii": null,
+      "points": null,
+      "text": null
+     }
+    ],
+    "chips": [
+     {
+      "text": "dikey eksen",
+      "index": null,
+      "anchor": [
+       0.375,
+       0.425
+      ],
+      "placement": "above"
+     },
+     {
+      "text": "hiza çizgisi",
+      "index": null,
+      "anchor": [
+       0.5515,
+       0.5225
+      ],
+      "placement": "right"
+     }
+    ],
+    "dim_outside": null,
+    "tone_strip": false,
+    "proximity_glow": true
+   },
+   {
+    "step_index": 4,
+    "step_type": "contour",
+    "guide_layer": "lineart_main",
+    "items": [
+     {
+      "kind": "contour_trace",
+      "object_id": "obj_1",
+      "style": "solid",
+      "emphasis": "focus",
+      "bbox": [
+       0.092,
+       0.146,
+       0.893,
+       1.0
+      ],
+      "center": null,
+      "radii": null,
+      "points": [
+       [
+        0.863,
+        0.9541
+       ],
+       [
+        0.8571,
+        0.9362
+       ],
+       [
+        0.8102,
+        0.9209
+       ],
+       [
+        0.7358,
+        0.875
+       ],
+       [
+        0.6751,
+        0.8597
+       ],
+       [
+        0.6419,
+        0.8214
+       ],
+       [
+        0.6419,
+        0.8036
+       ],
+       [
+        0.6164,
+        0.7806
+       ],
+       [
+        0.5988,
+        0.6709
+       ],
+       [
+        0.6086,
+        0.5357
+       ],
+       [
+        0.593,
+        0.4362
+       ],
+       [
+        0.6204,
+        0.2806
+       ],
+       [
+        0.6204,
+        0.199
+       ],
+       [
+        0.6067,
+        0.1658
+       ],
+       [
+        0.5616,
+        0.176
+       ],
+       [
+        0.4814,
+        0.2679
+       ],
+       [
+        0.4481,
+        0.2755
+       ],
+       [
+        0.3914,
+        0.2577
+       ],
+       [
+        0.3092,
+        0.2704
+       ],
+       [
+        0.2094,
+        0.1582
+       ],
+       [
+        0.1859,
+        0.1429
+       ],
+       [
+        0.1585,
+        0.1505
+       ],
+       [
+        0.1487,
+        0.1811
+       ],
+       [
+        0.1468,
+        0.2577
+       ],
+       [
+        0.1703,
+        0.4107
+       ],
+       [
+        0.1468,
+        0.5459
+       ],
+       [
+        0.1507,
+        0.7143
+       ],
+       [
+        0.1292,
+        0.7704
+       ],
+       [
+        0.1311,
+        0.8393
+       ],
+       [
+        0.1115,
+        0.8954
+       ],
+       [
+        0.1096,
+        0.9796
+       ],
+       [
+        0.1272,
+        0.9872
+       ]
+      ],
+      "text": null
+     },
+     {
+      "kind": "focus_node",
+      "object_id": "obj_1",
+      "style": "solid",
+      "emphasis": "focus",
+      "bbox": null,
+      "center": [
+       0.5616,
+       0.176
+      ],
+      "radii": null,
+      "points": null,
+      "text": null
+     }
+    ],
+    "chips": [
+     {
+      "text": "buradan başla",
+      "index": null,
+      "anchor": [
+       0.5616,
+       0.176
+      ],
+      "placement": "above"
+     },
+     {
+      "text": "tek akıcı çizgi",
+      "index": null,
+      "anchor": [
+       0.863,
+       0.9541
+      ],
+      "placement": "left"
+     }
+    ],
+    "dim_outside": [
+     0.052,
+     0.106,
+     0.933,
+     1.0
+    ],
+    "tone_strip": false,
+    "proximity_glow": true
+   },
+   {
+    "step_index": 5,
+    "step_type": "value",
+    "guide_layer": "value_map",
+    "items": [
+     {
+      "kind": "shade_hatch",
+      "object_id": "obj_2",
+      "style": "solid",
+      "emphasis": "normal",
+      "bbox": [
+       0.172,
+       0.5358,
+       0.319,
+       0.574
+      ],
+      "center": null,
+      "radii": null,
+      "points": null,
+      "text": null
+     },
+     {
+      "kind": "shade_hatch",
+      "object_id": "obj_3",
+      "style": "solid",
+      "emphasis": "normal",
+      "bbox": [
+       0.439,
+       0.5392,
+       0.584,
+       0.578
+      ],
+      "center": null,
+      "radii": null,
+      "points": null,
+      "text": null
+     },
+     {
+      "kind": "shade_hatch",
+      "object_id": "obj_4",
+      "style": "solid",
+      "emphasis": "normal",
+      "bbox": [
+       0.311,
+       0.6702,
+       0.439,
+       0.715
+      ],
+      "center": null,
+      "radii": null,
+      "points": null,
+      "text": null
+     }
+    ],
+    "chips": [
+     {
+      "text": "ışık önden · gölgeler yumuşak",
+      "index": null,
+      "anchor": [
+       0.5,
+       0.06
+      ],
+      "placement": "below"
+     },
+     {
+      "text": "gölge düşen alan",
+      "index": null,
+      "anchor": [
+       0.2455,
+       0.574
+      ],
+      "placement": "right"
+     }
+    ],
+    "dim_outside": null,
+    "tone_strip": true,
+    "proximity_glow": true
+   },
+   {
+    "step_index": 6,
+    "step_type": "texture",
+    "guide_layer": "lineart_detail",
+    "items": [
+     {
+      "kind": "box_handles",
+      "object_id": "obj_1",
+      "style": "solid",
+      "emphasis": "soft",
+      "bbox": [
+       0.082,
+       0.136,
+       0.903,
+       1.0
+      ],
+      "center": null,
+      "radii": null,
+      "points": null,
+      "text": null
+     }
+    ],
+    "chips": [
+     {
+      "text": "dokuyu burada çalış",
+      "index": null,
+      "anchor": [
+       0.4925,
+       0.146
+      ],
+      "placement": "above"
+     }
+    ],
+    "dim_outside": [
+     0.062,
+     0.116,
+     0.923,
+     1.0
+    ],
+    "tone_strip": false,
+    "proximity_glow": true
+   },
+   {
+    "step_index": 7,
+    "step_type": "detail",
+    "guide_layer": "lineart_detail",
+    "items": [],
+    "chips": [],
+    "dim_outside": null,
+    "tone_strip": false,
+    "proximity_glow": false
+   },
+   {
+    "step_index": 8,
+    "step_type": "finish",
+    "guide_layer": "none",
+    "items": [
+     {
+      "kind": "corner_marks",
+      "object_id": null,
+      "style": "solid",
+      "emphasis": "normal",
+      "bbox": [
+       0.03,
+       0.03,
+       0.97,
+       0.97
+      ],
+      "center": null,
+      "radii": null,
+      "points": null,
+      "text": null
+     },
+     {
+      "kind": "check_nodes",
+      "object_id": null,
+      "style": "solid",
+      "emphasis": "normal",
+      "bbox": null,
+      "center": [
+       0.22,
+       0.9
+      ],
+      "radii": null,
+      "points": null,
+      "text": "1"
+     },
+     {
+      "kind": "check_nodes",
+      "object_id": null,
+      "style": "solid",
+      "emphasis": "normal",
+      "bbox": null,
+      "center": [
+       0.5,
+       0.9
+      ],
+      "radii": null,
+      "points": null,
+      "text": "2"
+     },
+     {
+      "kind": "check_nodes",
+      "object_id": null,
+      "style": "solid",
+      "emphasis": "normal",
+      "bbox": null,
+      "center": [
+       0.78,
+       0.9
+      ],
+      "radii": null,
+      "points": null,
+      "text": "3"
+     }
+    ],
+    "chips": [
+     {
+      "text": "oran",
+      "index": "01",
+      "anchor": [
+       0.22,
+       0.9
+      ],
+      "placement": "above"
+     },
+     {
+      "text": "kenar",
+      "index": "02",
+      "anchor": [
+       0.5,
+       0.9
+      ],
+      "placement": "above"
+     },
+     {
+      "text": "ton",
+      "index": "03",
+      "anchor": [
+       0.78,
+       0.9
+      ],
+      "placement": "above"
+     }
+    ],
+    "dim_outside": null,
+    "tone_strip": false,
+    "proximity_glow": true
+   }
+  ]
+ }
+}

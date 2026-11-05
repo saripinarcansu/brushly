@@ -1,0 +1,155 @@
+// Ders verisi: backend'in ürettiği lesson.json (bkz. backend/evals/export_demo_lesson.py).
+// Alan adları backend şemalarıyla (schemas/plan.py, schemas/overlay.py) birebir aynıdır.
+// Koordinatlar 0..1 (görsele göre); kutu = [x0, y0, x1, y1].
+
+List<double>? _nums(Object? v) => v is List ? v.map((e) => (e as num).toDouble()).toList() : null;
+
+class Lesson {
+  Lesson({
+    required this.id,
+    required this.title,
+    required this.level,
+    required this.technique,
+    required this.language,
+    required this.imageWidth,
+    required this.imageHeight,
+    required this.layers,
+    required this.steps,
+    required this.overlays,
+    required this.summary,
+  });
+
+  final String id, title, level, technique, language, summary;
+  final int imageWidth, imageHeight;
+  final Map<String, String> layers; // katman adı -> dosya adı
+  final List<PlanStep> steps;
+  final List<StepOverlay> overlays;
+
+  double get aspect => imageWidth / imageHeight;
+
+  factory Lesson.fromJson(Map<String, dynamic> j) {
+    final plan = j['plan'] as Map<String, dynamic>;
+    final overlay = j['overlay'] as Map<String, dynamic>;
+    final image = j['image'] as Map<String, dynamic>;
+    return Lesson(
+      id: j['id'] as String,
+      title: j['title'] as String? ?? '',
+      level: j['level'] as String? ?? plan['level'] as String,
+      technique: j['technique'] as String? ?? plan['technique'] as String,
+      language: j['language'] as String? ?? plan['language'] as String,
+      summary: plan['summary'] as String? ?? '',
+      imageWidth: (image['width'] as num).toInt(),
+      imageHeight: (image['height'] as num).toInt(),
+      layers: (j['layers'] as Map<String, dynamic>).map((k, v) => MapEntry(k, v as String)),
+      steps: (plan['steps'] as List).map((s) => PlanStep.fromJson(s as Map<String, dynamic>)).toList(),
+      overlays: (overlay['steps'] as List).map((s) => StepOverlay.fromJson(s as Map<String, dynamic>)).toList(),
+    );
+  }
+}
+
+class PlanStep {
+  PlanStep({
+    required this.index,
+    required this.title,
+    required this.instruction,
+    required this.stepType,
+    required this.guideLayer,
+    required this.tip,
+    required this.commonMistake,
+  });
+
+  final int index;
+  final String title, instruction, stepType, guideLayer, tip, commonMistake;
+
+  factory PlanStep.fromJson(Map<String, dynamic> j) => PlanStep(
+        index: (j['index'] as num).toInt(),
+        title: j['title'] as String? ?? '',
+        instruction: j['instruction'] as String? ?? '',
+        stepType: j['step_type'] as String? ?? 'setup',
+        guideLayer: j['guide_layer'] as String? ?? 'none',
+        tip: j['tip'] as String? ?? '',
+        commonMistake: j['common_mistake'] as String? ?? '',
+      );
+}
+
+class StepOverlay {
+  StepOverlay({
+    required this.stepIndex,
+    required this.stepType,
+    required this.items,
+    required this.chips,
+    required this.dimOutside,
+    required this.toneStrip,
+    required this.proximityGlow,
+  });
+
+  final int stepIndex;
+  final String stepType;
+  final List<GuideItem> items;
+  final List<GuideChip> chips;
+  final List<double>? dimOutside;
+  final bool toneStrip, proximityGlow;
+
+  factory StepOverlay.fromJson(Map<String, dynamic> j) => StepOverlay(
+        stepIndex: (j['step_index'] as num).toInt(),
+        stepType: j['step_type'] as String? ?? 'setup',
+        items: ((j['items'] as List?) ?? const []).map((e) => GuideItem.fromJson(e as Map<String, dynamic>)).toList(),
+        chips: ((j['chips'] as List?) ?? const []).map((e) => GuideChip.fromJson(e as Map<String, dynamic>)).toList(),
+        dimOutside: _nums(j['dim_outside']),
+        toneStrip: j['tone_strip'] as bool? ?? false,
+        proximityGlow: j['proximity_glow'] as bool? ?? false,
+      );
+}
+
+class GuideItem {
+  GuideItem({
+    required this.kind,
+    this.objectId,
+    this.style = 'solid',
+    this.emphasis = 'normal',
+    this.bbox,
+    this.center,
+    this.radii,
+    this.points,
+    this.text,
+  });
+
+  final String kind; // grid_thirds, box_handles, fit_ellipse, axis_line, contour_trace, ...
+  final String? objectId, text;
+  final String style; // solid | dashed
+  final String emphasis; // normal | soft | focus
+  final List<double>? bbox, center, radii;
+  final List<List<double>>? points;
+
+  bool get dashed => style == 'dashed';
+  bool get soft => emphasis == 'soft';
+  bool get focus => emphasis == 'focus';
+
+  factory GuideItem.fromJson(Map<String, dynamic> j) => GuideItem(
+        kind: j['kind'] as String,
+        objectId: j['object_id'] as String?,
+        style: j['style'] as String? ?? 'solid',
+        emphasis: j['emphasis'] as String? ?? 'normal',
+        bbox: _nums(j['bbox']),
+        center: _nums(j['center']),
+        radii: _nums(j['radii']),
+        points: (j['points'] as List?)?.map((p) => _nums(p)!).toList(),
+        text: j['text'] as String?,
+      );
+}
+
+class GuideChip {
+  GuideChip({required this.text, required this.anchor, required this.placement, this.index});
+
+  final String text;
+  final String? index; // "01", "02"...
+  final List<double> anchor; // [x, y] 0..1
+  final String placement; // above | below | left | right
+
+  factory GuideChip.fromJson(Map<String, dynamic> j) => GuideChip(
+        text: j['text'] as String? ?? '',
+        index: j['index'] as String?,
+        anchor: _nums(j['anchor']) ?? const [0.5, 0.5],
+        placement: j['placement'] as String? ?? 'above',
+      );
+}

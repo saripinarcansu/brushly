@@ -162,12 +162,12 @@ class _TodayLessonCard extends StatelessWidget {
                   children: [
                     Text('BUGÜNÜN DERSİ', style: BrushlyTheme.mono(size: 11, color: BrushlyColors.inkMuted)),
                     const SizedBox(height: 4),
-                    const Text('Armut ve Fincan',
+                    const Text('Tekir Kedi',
                         style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: BrushlyColors.ink)),
                     const SizedBox(height: 8),
                     const Wrap(spacing: 6, runSpacing: 6, children: [
                       GlassPill(label: 'Orta'),
-                      GlassPill(label: '7 adım'),
+                      GlassPill(label: '8 adım'),
                       GlassPill(label: '~25 dk'),
                     ]),
                   ],
@@ -192,7 +192,7 @@ class _TodayLessonCard extends StatelessWidget {
                 ]),
               ),
               const SizedBox(width: 8),
-              CtaButton(label: 'Derse başla', onPressed: () => context.go('/lesson/demo')),
+              CtaButton(label: 'Derse başla', onPressed: () => context.go('/lesson/006')),
             ],
           ),
         ],
@@ -201,7 +201,7 @@ class _TodayLessonCard extends StatelessWidget {
   }
 }
 
-/// Ders küçük görseli. Gerçek ders görseli gelene kadar çizilmiş basit bir natürmort.
+/// Ders küçük görseli (örnek dersin fotoğrafı).
 class _LessonThumb extends StatelessWidget {
   const _LessonThumb();
 
@@ -209,34 +209,15 @@ class _LessonThumb extends StatelessWidget {
   Widget build(BuildContext context) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(18),
-      child: SizedBox(
+      child: Image.asset(
+        'assets/demo/006/photo.jpg',
         width: 84,
         height: 84,
-        child: CustomPaint(painter: _StillLifePainter()),
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => const SizedBox(width: 84, height: 84, child: ColoredBox(color: BrushlyColors.lavender)),
       ),
     );
   }
-}
-
-class _StillLifePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size s) {
-    canvas.drawRect(Offset.zero & s, Paint()..color = BrushlyColors.lavender);
-    canvas.drawRect(Rect.fromLTWH(0, s.height * .62, s.width, s.height * .38), Paint()..color = const Color(0xFFC7A88A));
-    final pear = Path()
-      ..moveTo(s.width * .38, s.height * .22)
-      ..cubicTo(s.width * .52, s.height * .30, s.width * .62, s.height * .70, s.width * .40, s.height * .82)
-      ..cubicTo(s.width * .18, s.height * .80, s.width * .16, s.height * .52, s.width * .38, s.height * .22);
-    canvas.drawPath(pear, Paint()..color = const Color(0xFF9DB054));
-    canvas.drawCircle(Offset(s.width * .56, s.height * .78), s.width * .07, Paint()..color = BrushlyColors.periwinkle);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromLTWH(s.width * .66, s.height * .52, s.width * .2, s.height * .26), const Radius.circular(4)),
-      Paint()..color = BrushlyColors.ivory,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _QuickActions extends StatelessWidget {

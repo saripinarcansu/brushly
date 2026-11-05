@@ -1,18 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/glass.dart';
 import '../../../core/widgets/paint_background.dart';
+import '../data/lesson_models.dart';
+import '../data/lesson_repository.dart';
+import 'widgets/guide_layer.dart';
+import 'widgets/guide_stage.dart';
+import 'widgets/step_card.dart';
 
-/// Adım ekranı — ŞİMDİLİK YER TUTUCU. Phase 2'de GuidePainter ile gerçek adım ekranına dönüşecek.
-class LessonPage extends StatelessWidget {
+/// Adım ekranı (tasarım: Main.dc.html). Ders verisi lessonProvider'dan gelir.
+class LessonPage extends ConsumerWidget {
   const LessonPage({super.key, required this.lessonId});
 
   final String lessonId;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lesson = ref.watch(lessonProvider(lessonId));
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: PaintBackground(
@@ -20,41 +28,264 @@ class LessonPage extends StatelessWidget {
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    GlassPanel(
-                      radius: BrushlyRadii.bar,
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                      child: Row(children: [
-                        IconButton(
-                          tooltip: 'Geri',
-                          icon: const Icon(Icons.arrow_back_rounded, color: BrushlyColors.ink),
-                          onPressed: () => context.go('/'),
-                        ),
-                        const Expanded(
-                          child: Text('Armut ve Fincan',
-                              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: BrushlyColors.ink)),
-                        ),
-                      ]),
-                    ),
-                    const Spacer(),
-                    const GlassPanel(
-                      padding: EdgeInsets.all(20),
-                      child: Text(
-                        'Adım ekranı yakında burada olacak.\nRehber çizgileri, katman seçici ve adım kartı Phase 2\'de geliyor.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 15, height: 1.4, color: BrushlyColors.ink2),
-                      ),
-                    ),
-                    const Spacer(),
-                  ],
+              child: lesson.when(
+                data: (l) => _LessonView(lesson: l, assetDir: ref.read(lessonRepositoryProvider).assetDir(lessonId)),
+                loading: () => const Center(child: CircularProgressIndicator(color: BrushlyColors.sun)),
+                error: (e, _) => Center(
+                  child: GlassPanel(
+                    child: Text('Ders açılamadı.\n$e', textAlign: TextAlign.center, style: const TextStyle(color: BrushlyColors.ink)),
+                  ),
                 ),
               ),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+const _levelTr = {'beginner': 'BAŞLANGIÇ', 'intermediate': 'ORTA SEVİYE', 'advanced': 'İLERİ', 'professional': 'PROFESYONEL'};
+const _techTr = {
+  'pencil': 'KURŞUN KALEM',
+  'charcoal': 'KÖMÜR',
+  'ink': 'MÜREKKEP',
+  'watercolor': 'SULUBOYA',
+  'colored_pencil': 'RENKLİ KALEM',
+};
+
+class _LessonView extends StatefulWidget {
+  const _LessonView({required this.lesson, required this.assetDir});
+
+  final Lesson lesson;
+  final String assetDir;
+
+  @override
+  State<_LessonView> createState() => _LessonViewState();
+}
+
+class _LessonViewState extends State<_LessonView> {
+  int _index = 0;
+  GuideLayerChoice? _layerOverride; // null = adımın kendi katmanı
+  bool _guidesOn = true;
+
+  Lesson get l => widget.lesson;
+
+  GuideLayerChoice _defaultLayer(String guideLayer) => switch (guideLayer) {
+        'lineart_main' || 'lineart_detail' => GuideLayerChoice.line,
+        'value_map' => GuideLayerChoice.value,
+        _ => GuideLayerChoice.reference,
+      };
+
+  void _go(int i) => setState(() {
+        _index = i.clamp(0, l.steps.length - 1);
+        _layerOverride = null; // yeni adımda o adımın önerdiği katmana dön
+      });
+
+  void _soon(String what) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text('$what yakında geliyor.'), behavior: SnackBarBehavior.floating));
+
+  @override
+  Widget build(BuildContext context) {
+    final step = l.steps[_index];
+    final overlay = l.overlays[_index];
+    final layer = _layerOverride ?? _defaultLayer(step.guideLayer);
+    final last = _index == l.steps.length - 1;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+      child: Column(
+        children: [
+          _TopBar(
+            title: l.title,
+            subtitle: '${_levelTr[l.level] ?? l.level.toUpperCase()} · ${_techTr[l.technique] ?? l.technique.toUpperCase()}',
+            guidesOn: _guidesOn,
+            onBack: () => context.go('/'),
+            onToggleGuides: () => setState(() => _guidesOn = !_guidesOn),
+          ),
+          const SizedBox(height: 10),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  GuideStage(
+                    lesson: l,
+                    assetDir: widget.assetDir,
+                    stepIndex: _index,
+                    layer: layer,
+                    guidesOn: _guidesOn,
+                  ),
+                  const SizedBox(height: 10),
+                  _LayerSelector(value: layer, onChanged: (v) => setState(() => _layerOverride = v)),
+                  const SizedBox(height: 10),
+                  StepCard(step: step, overlay: overlay, index: _index, total: l.steps.length),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          _BottomBar(
+            canBack: _index > 0,
+            last: last,
+            onHelp: () => _soon('Yardım AI'),
+            onBack: () => _go(_index - 1),
+            onNext: last ? () => _soon('Çizimimi kontrol et') : () => _go(_index + 1),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TopBar extends StatelessWidget {
+  const _TopBar({
+    required this.title,
+    required this.subtitle,
+    required this.guidesOn,
+    required this.onBack,
+    required this.onToggleGuides,
+  });
+
+  final String title, subtitle;
+  final bool guidesOn;
+  final VoidCallback onBack, onToggleGuides;
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassPanel(
+      radius: BrushlyRadii.bar,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      child: Row(
+        children: [
+          IconButton(tooltip: 'Geri', icon: const Icon(Icons.arrow_back_rounded, color: BrushlyColors.ink), onPressed: onBack),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: BrushlyColors.ink)),
+                Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: BrushlyTheme.mono(size: 10, spacing: 1.6)),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: guidesOn ? 'Rehberi gizle' : 'Rehberi göster',
+            icon: Icon(guidesOn ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: BrushlyColors.ink),
+            onPressed: onToggleGuides,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LayerSelector extends StatelessWidget {
+  const _LayerSelector({required this.value, required this.onChanged});
+
+  final GuideLayerChoice value;
+  final ValueChanged<GuideLayerChoice> onChanged;
+
+  static const _labels = {
+    GuideLayerChoice.reference: 'Referans',
+    GuideLayerChoice.line: 'Çizgi',
+    GuideLayerChoice.value: 'Değer',
+    GuideLayerChoice.blank: 'Boş',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassPanel(
+      dark: true,
+      radius: BrushlyRadii.pill,
+      padding: const EdgeInsets.all(4),
+      child: Row(
+        children: [
+          for (final c in GuideLayerChoice.values)
+            Expanded(
+              child: GestureDetector(
+                onTap: () => onChanged(c),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  decoration: c == value
+                      ? BoxDecoration(
+                          borderRadius: BorderRadius.circular(BrushlyRadii.pill),
+                          gradient: const LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [BrushlyColors.ctaTop, BrushlyColors.ctaMid, BrushlyColors.ctaBottom],
+                          ),
+                        )
+                      : null,
+                  alignment: Alignment.center,
+                  child: Text(
+                    _labels[c]!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: c == value ? BrushlyColors.ctaText : BrushlyColors.ivory,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BottomBar extends StatelessWidget {
+  const _BottomBar({
+    required this.canBack,
+    required this.last,
+    required this.onHelp,
+    required this.onBack,
+    required this.onNext,
+  });
+
+  final bool canBack, last;
+  final VoidCallback onHelp, onBack, onNext;
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassPanel(
+      radius: BrushlyRadii.bottomBar,
+      padding: const EdgeInsets.all(8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          // Yer paylaşımı: "Yardım" en fazla 2 pay, ana düğme 5 pay alır (dar ekranda "İleri" kesilmesin).
+          Flexible(
+            flex: 2,
+            child: TextButton.icon(
+              onPressed: onHelp,
+              icon: const Icon(Icons.auto_awesome, size: 18, color: BrushlyColors.amber),
+              label: const Text('Yardım',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: BrushlyColors.ink, fontWeight: FontWeight.w600)),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Önceki adım',
+            onPressed: canBack ? onBack : null,
+            icon: Icon(Icons.arrow_back_rounded, color: canBack ? BrushlyColors.ink : BrushlyColors.inkMuted.withValues(alpha: .4)),
+          ),
+          const SizedBox(width: 4),
+          Flexible(
+            flex: 5,
+            child: CtaButton(
+              label: last ? 'Çizimimi kontrol et' : 'İleri',
+              icon: last ? Icons.check_rounded : Icons.arrow_forward_rounded,
+              onPressed: onNext,
+            ),
+          ),
+        ],
       ),
     );
   }

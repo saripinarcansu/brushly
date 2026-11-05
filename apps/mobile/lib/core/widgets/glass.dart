@@ -113,8 +113,12 @@ class CtaButton extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(label,
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: BrushlyColors.ctaText)),
+                Flexible(
+                  child: Text(label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: BrushlyColors.ctaText)),
+                ),
                 const SizedBox(width: 10),
                 Icon(icon, size: 20, color: BrushlyColors.ctaText),
               ],
