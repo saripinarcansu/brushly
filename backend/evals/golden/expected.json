@@ -488,10 +488,10 @@
    {
     "tur": "contour",
     "ogeler": {
-     "contour_trace": 1
+     "box_handles": 1
     },
     "cipler": [
-     "tek akıcı çizgi"
+     "dış hattı bu bölgede çiz"
     ],
     "karartma": true
    },
@@ -605,11 +605,10 @@
    {
     "tur": "contour",
     "ogeler": {
-     "box_handles": 2,
-     "contour_trace": 1
+     "box_handles": 3
     },
     "cipler": [
-     "tek akıcı çizgi"
+     "dış hattı bu bölgede çiz"
     ],
     "karartma": true
    },
@@ -718,11 +717,10 @@
    {
     "tur": "contour",
     "ogeler": {
-     "box_handles": 1,
-     "contour_trace": 2
+     "box_handles": 3
     },
     "cipler": [
-     "tek akıcı çizgi"
+     "dış hattı bu bölgede çiz"
     ],
     "karartma": true
    },
@@ -879,11 +877,10 @@
    {
     "tur": "contour",
     "ogeler": {
-     "box_handles": 1,
-     "contour_trace": 1
+     "box_handles": 2
     },
     "cipler": [
-     "tek akıcı çizgi"
+     "dış hattı bu bölgede çiz"
     ],
     "karartma": true
    },
@@ -1108,11 +1105,10 @@
    {
     "tur": "contour",
     "ogeler": {
-     "box_handles": 2,
-     "contour_trace": 1
+     "box_handles": 3
     },
     "cipler": [
-     "tek akıcı çizgi"
+     "dış hattı bu bölgede çiz"
     ],
     "karartma": true
    },

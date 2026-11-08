@@ -232,9 +232,11 @@ def main() -> int:
     assert "contour_trace" not in kinds(p) and contour_targets(plan, SHOES) == {}   # bağcık PARÇADIR: dış hat uydurulmaz
     assert any(c.text == "bu parçaların dış hattı" for c in p.chips)
     plan = make_plan("tr", ["contour"], [["obj_1", "obj_2"]])
-    assert set(contour_targets(plan, SHOES)) == {"obj_1"}                          # üst üste binen kutular: yalnız ilki izlenir
+    assert contour_targets(plan, SHOES) == {}                                      # çakışan komşular: otomatik dış hat güvenilmez
     p = build_overlays(plan, SHOES, {"obj_1": ring}).steps[0]
-    assert kinds(p).count("contour_trace") == 1 and kinds(p).count("box_handles") == 1  # öteki yumuşak kutu
+    assert "contour_trace" not in kinds(p) and kinds(p).count("box_handles") == 2  # yalnız bölgeler (kullanıcı kararı)
+    assert [c.text for c in p.chips] == ["dış hattı bu bölgede çiz"]                # parça değil, bütün nesneler
+    assert set(contour_targets(make_plan("tr", ["block_in"], [["obj_1", "obj_2"]]), SHOES)) == {"obj_1", "obj_2"}  # kütlede kaba şekil kalır
     p = build_overlays(make_plan("tr", ["structure"], [["obj_1", "obj_2"]]), SHOES).steps[0]
     assert all(c.text not in ("hiza çizgisi", "dikey eksen") for c in p.chips)    # nesnede ortak simetri ekseni YOK
     assert kinds(p).count("axis_line") == 4 and any(c.text == "orta eksen" for c in p.chips)  # her nesnenin kendi ekseni

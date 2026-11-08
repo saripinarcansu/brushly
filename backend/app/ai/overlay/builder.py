@@ -526,9 +526,29 @@ def _own_axis(oid, b) -> list[Item]:
             Item(kind="axis_line", object_id=oid, style="dashed", emphasis="soft", points=cross)]
 
 
+def _touches_neighbor(analysis, oid, b) -> bool:
+    """Kutusu, görseldeki BAŞKA bir bütün nesnenin kutusuyla çakışıyor mu? (yan yana iki ayakkabı gibi)
+    Böyle nesnelerde otomatik dış hat (GrabCut) komşunun bir kısmını alıp bir kısmını almıyor: güvenilmez.
+    Kullanıcı kararı 2026-11-08: o durumda dış hat çizilmez, yalnız bölge gösterilir."""
+    if analysis is None:
+        return False
+    for o in _objects(analysis):
+        other = _g(o, "id")
+        if other == oid or not _reliable(o):
+            continue
+        ob = _box(_g(o, "bbox"))
+        if _area(ob) < MIN_TRACE_AREA or _area(ob) > 0.85 or _is_part(analysis, other, ob):
+            continue
+        fa, fb = _overlap_frac(b, ob), _overlap_frac(ob, b)
+        if 0.03 <= max(fa, fb) and fa < PART_INSIDE and fb < PART_INSIDE:  # kesişiyor ama biri ötekinin içinde değil
+            return True
+    return False
+
+
 def _trace_targets(tg, analysis=None) -> list:
-    """Dış hattı izlenecek BÜTÜN nesneler (parça değil): önce ana nesneler, sonra büyükler; en çok MAX_TRACE."""
-    ok = [t for t in tg if t[0] is not None and _area(t[2]) >= MIN_TRACE_AREA and not _is_part(analysis, t[0], t[2])]
+    """Dış hattı izlenecek BÜTÜN nesneler (parça değil, komşusuyla çakışmayan): önce ana nesneler; en çok MAX_TRACE."""
+    ok = [t for t in tg if t[0] is not None and _area(t[2]) >= MIN_TRACE_AREA and not _is_part(analysis, t[0], t[2])
+          and not _touches_neighbor(analysis, t[0], t[2])]
     ok.sort(key=lambda t: (_role(analysis, t[0]) != "primary", -_area(t[2])))
     # Kutuları üst üste binen nesnelerde GrabCut ötekinin parçasını da alır (yanlış hat): yalnız ilki izlenir.
     out = []
@@ -552,10 +572,12 @@ def _contour(step, analysis, T, lang, contours=None):
     dim = _pad(_union([t[2] for t in tg]), 0.04)
     wholes = _trace_targets(tg, analysis)
     if not wholes:
-        # Yalnız parçalar (göz, ağız, bağcık...): her parçayı yumuşak kutuyla göster, uydurma dış hat yok.
+        # Uydurma dış hat yok; her hedefi yumuşak kutuyla göster. Hepsi parçaysa (göz, bağcık) "bu parçaların dış hattı",
+        # içlerinde komşusuyla çakışan BÜTÜN nesne varsa (yan yana ayakkabılar) "dış hattı bu bölgede çiz".
         items = [Item(kind="box_handles", object_id=oid, bbox=_pad(b, 0.01), emphasis="soft") for oid, _, b in tg]
         ub = _union([t[2] for t in tg])
-        return items, [_chip(T["parts"], [_center(ub)[0], ub[1]], "above")], dim, False
+        only_parts = all(oid is None or _is_part(analysis, oid, b) or _area(b) < MIN_TRACE_AREA for oid, _, b in tg)
+        return items, [_chip(T["parts"] if only_parts else T["outline"], [_center(ub)[0], ub[1]], "above")], dim, False
     items, chips, traced = [], [], []
     for oid, _, b in wholes:
         pts = (contours or {}).get(oid)
@@ -671,7 +693,7 @@ def contour_targets(plan, analysis) -> dict[str, list[float]]:
                 out[oid] = b
         elif s.step_type == "block_in":  # kütle adımı da gerçek şekil ister
             for oid, _, b in _block_targets(s, analysis):
-                if oid is not None and _area(b) >= MIN_TRACE_AREA:
+                if oid is not None and _area(b) >= MIN_TRACE_AREA:  # kaba kesik şekil: komşu kuralı uygulanmaz
                     out[oid] = b
     return out
 
