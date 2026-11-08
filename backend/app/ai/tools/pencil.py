@@ -70,6 +70,7 @@ def snap(grade: str | None, owned: list[str] | None) -> str | None:
 
 
 # Adım türü -> (kalem, bastırma, not anahtarı). Ton ve son adım fotoğraftan hesaplanır.
+# Not: bastırma gücünü uygulama ayrıca yazar ("Hafif bastır."); notlar bunu TEKRARLAMAZ.
 RULES: dict[str, tuple[str | None, str | None, str]] = {
     "setup": (None, None, "setup"),
     "proportion": ("2H", "very_light", "construction"),
@@ -83,9 +84,9 @@ RULES: dict[str, tuple[str | None, str | None, str]] = {
 NOTES = {
     "tr": {
         "setup": "Kalemlerinin ucunu aç; yardımcı çizgiler için sert (H), gölgeler için yumuşak (B) kalemleri ayır.",
-        "construction": "Çok hafif bastır: bu çizgiler yalnız yol gösterir, sonra silinecek.",
-        "structure": "Hafif bastır; yardımcı çizgiler kesin hattan daha açık kalmalı.",
-        "contour": "Emin olduğun hatta biraz daha bastır; yardımcı çizgilerin üstünden geç.",
+        "construction": "Bu çizgiler yalnız yol gösterir, sonra silinecek.",
+        "structure": "Yardımcı çizgiler kesin hattan daha açık kalmalı.",
+        "contour": "Emin olduğun hatların üstünden geç; yardımcı çizgiler altta kalsın.",
         "detail": "Ucu sivri tut, kısa ve kontrollü çizgilerle çalış.",
         "texture": "Kalemi biraz yatır, kısa hafif vuruşlarla dokuyu ver.",
         "value": "Açıktan koyuya doğru katman katman çalış; en koyu yerleri en sona bırak.",
@@ -98,9 +99,9 @@ NOTES = {
     },
     "en": {
         "setup": "Sharpen your pencils; keep hard (H) ones for guide lines and soft (B) ones for shading.",
-        "construction": "Press very lightly: these lines only guide you and will be erased later.",
-        "structure": "Press lightly; guide lines should stay lighter than the final outline.",
-        "contour": "Press a little harder on the lines you are sure of; go over the guide lines.",
+        "construction": "These lines only guide you and will be erased later.",
+        "structure": "Guide lines should stay lighter than the final outline.",
+        "contour": "Go over the lines you are sure of; let the guide lines stay underneath.",
         "detail": "Keep the tip sharp and use short, controlled strokes.",
         "texture": "Tilt the pencil a little and build texture with short, light strokes.",
         "value": "Work from light to dark in layers; leave the darkest areas for last.",

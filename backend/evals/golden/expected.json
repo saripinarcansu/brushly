@@ -39,11 +39,10 @@
    {
     "tur": "contour",
     "ogeler": {
-     "contour_trace": 1,
-     "focus_node": 1
+     "box_handles": 1,
+     "contour_trace": 1
     },
     "cipler": [
-     "buradan başla",
      "tek akıcı çizgi"
     ],
     "karartma": true
@@ -167,11 +166,10 @@
    {
     "tur": "contour",
     "ogeler": {
-     "contour_trace": 1,
-     "focus_node": 1
+     "box_handles": 1,
+     "contour_trace": 1
     },
     "cipler": [
-     "buradan başla",
      "tek akıcı çizgi"
     ],
     "karartma": true
@@ -349,7 +347,7 @@
     },
     "cipler": [
      "yüz",
-     "floral tunic"
+     "çiçekli tunik"
     ],
     "karartma": false
    },
@@ -368,11 +366,9 @@
    {
     "tur": "contour",
     "ogeler": {
-     "contour_trace": 1,
-     "focus_node": 1
+     "contour_trace": 1
     },
     "cipler": [
-     "buradan başla",
      "tek akıcı çizgi"
     ],
     "karartma": true
@@ -430,9 +426,9 @@
    },
    "obj_2": {
     "kutu": [
-     0.388,
+     0.385,
      0.143,
-     0.838,
+     0.841,
      0.511
     ]
    },
@@ -465,7 +461,7 @@
      "contour_trace": 1
     },
     "cipler": [
-     "mountain range"
+     "sıradağlar"
     ],
     "karartma": false
    },
@@ -492,11 +488,9 @@
    {
     "tur": "contour",
     "ogeler": {
-     "contour_trace": 1,
-     "focus_node": 1
+     "contour_trace": 1
     },
     "cipler": [
-     "buradan başla",
      "tek akıcı çizgi"
     ],
     "karartma": true
@@ -542,14 +536,14 @@
     "kutu": [
      0.088,
      0.368,
-     0.943,
-     0.682
+     0.955,
+     0.679
     ]
    },
    "obj_2": {
     "kutu": [
-     0.039,
-     0.768,
+     0.155,
+     0.818,
      0.941,
      0.985
     ]
@@ -572,8 +566,8 @@
    {
     "tur": "block_in",
     "ogeler": {
-     "box_handles": 2,
-     "contour_trace": 1
+     "box_handles": 1,
+     "contour_trace": 2
     },
     "cipler": [
      "sol bina cephe",
@@ -585,8 +579,8 @@
    {
     "tur": "block_in",
     "ogeler": {
-     "box_handles": 2,
-     "contour_trace": 1
+     "box_handles": 1,
+     "contour_trace": 2
     },
     "cipler": [
      "sol bina cephe",
@@ -611,10 +605,11 @@
    {
     "tur": "contour",
     "ogeler": {
-     "box_handles": 1
+     "box_handles": 2,
+     "contour_trace": 1
     },
     "cipler": [
-     "dış hattı bu bölgede çiz"
+     "tek akıcı çizgi"
     ],
     "karartma": true
    },
@@ -653,12 +648,20 @@
    }
   ],
   "kontur": {
+   "obj_3": {
+    "kutu": [
+     0.523,
+     0.016,
+     0.968,
+     0.646
+    ]
+   },
    "obj_4": {
     "kutu": [
      0.123,
-     0.624,
-     0.818,
-     0.986
+     0.65,
+     0.759,
+     0.982
     ]
    }
   }
@@ -684,8 +687,8 @@
     },
     "cipler": [
      "armut",
-     "peach",
-     "peach"
+     "şeftali",
+     "şeftali"
     ],
     "karartma": false
    },
@@ -696,31 +699,29 @@
     },
     "cipler": [
      "armut",
-     "peach",
-     "peach"
+     "şeftali",
+     "şeftali"
     ],
     "karartma": false
    },
    {
     "tur": "structure",
     "ogeler": {
-     "axis_line": 2,
+     "axis_line": 6,
      "box_handles": 3
     },
     "cipler": [
-     "dikey eksen",
-     "hiza çizgisi"
+     "orta eksen"
     ],
     "karartma": false
    },
    {
     "tur": "contour",
     "ogeler": {
-     "contour_trace": 1,
-     "focus_node": 1
+     "box_handles": 1,
+     "contour_trace": 2
     },
     "cipler": [
-     "buradan başla",
      "tek akıcı çizgi"
     ],
     "karartma": true
@@ -765,7 +766,7 @@
    "obj_2": {
     "kutu": [
      0.039,
-     0.245,
+     0.248,
      0.247,
      0.493
     ]
@@ -774,7 +775,7 @@
     "kutu": [
      0.227,
      0.201,
-     0.481,
+     0.479,
      0.537
     ]
    },
@@ -796,7 +797,7 @@
    },
    "obj_6": {
     "kutu": [
-     0.477,
+     0.475,
      0.23,
      0.689,
      0.481
@@ -846,8 +847,8 @@
      "contour_trace": 2
     },
     "cipler": [
-     "left sneaker",
-     "right sneaker"
+     "sol spor ayakkabı",
+     "sağ spor ayakkabı"
     ],
     "karartma": false
    },
@@ -859,31 +860,29 @@
      "fit_ellipse": 1
     },
     "cipler": [
-     "ayakkabı ağaç",
-     "shoelaces"
+     "ayakkabı kalıbı",
+     "bağcıklar"
     ],
     "karartma": false
    },
    {
     "tur": "structure",
     "ogeler": {
-     "axis_line": 2,
+     "axis_line": 4,
      "box_handles": 2
     },
     "cipler": [
-     "dikey eksen",
-     "hiza çizgisi"
+     "orta eksen"
     ],
     "karartma": false
    },
    {
     "tur": "contour",
     "ogeler": {
-     "contour_trace": 1,
-     "focus_node": 1
+     "box_handles": 1,
+     "contour_trace": 1
     },
     "cipler": [
-     "buradan başla",
      "tek akıcı çizgi"
     ],
     "karartma": true
@@ -931,10 +930,10 @@
    },
    "obj_2": {
     "kutu": [
-     0.447,
+     0.45,
      0.215,
      0.8,
-     0.734
+     0.707
     ]
    },
    "obj_4": {
@@ -942,7 +941,7 @@
      0.4,
      0.247,
      0.8,
-     0.595
+     0.593
     ]
    }
   }
@@ -985,18 +984,16 @@
      "axis_line": 2
     },
     "cipler": [
-     "dikey eksen"
+     "orta eksen"
     ],
     "karartma": false
    },
    {
     "tur": "contour",
     "ogeler": {
-     "contour_trace": 1,
-     "focus_node": 1
+     "contour_trace": 1
     },
     "cipler": [
-     "buradan başla",
      "tek akıcı çizgi"
     ],
     "karartma": true
@@ -1071,24 +1068,28 @@
    {
     "tur": "block_in",
     "ogeler": {
-     "contour_trace": 3
+     "box_handles": 1,
+     "contour_trace": 2,
+     "fit_ellipse": 1
     },
     "cipler": [
      "sol el",
      "yüz",
-     "curly hair"
+     "kıvırcık saç"
     ],
     "karartma": false
    },
    {
     "tur": "block_in",
     "ogeler": {
-     "contour_trace": 3
+     "box_handles": 1,
+     "contour_trace": 2,
+     "fit_ellipse": 1
     },
     "cipler": [
      "sol el",
      "yüz",
-     "curly hair"
+     "kıvırcık saç"
     ],
     "karartma": false
    },
@@ -1107,11 +1108,10 @@
    {
     "tur": "contour",
     "ogeler": {
-     "contour_trace": 1,
-     "focus_node": 1
+     "box_handles": 2,
+     "contour_trace": 1
     },
     "cipler": [
-     "buradan başla",
      "tek akıcı çizgi"
     ],
     "karartma": true
@@ -1149,28 +1149,20 @@
    }
   ],
   "kontur": {
-   "obj_2": {
-    "kutu": [
-     0.335,
-     0.382,
-     0.779,
-     0.62
-    ]
-   },
    "obj_3": {
     "kutu": [
      0.215,
-     0.182,
+     0.202,
      0.747,
-     0.677
+     0.652
     ]
    },
    "obj_4": {
     "kutu": [
-     0.024,
-     0.18,
-     0.838,
-     0.708
+     0.015,
+     0.211,
+     0.947,
+     0.636
     ]
    }
   }

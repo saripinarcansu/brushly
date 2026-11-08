@@ -27,3 +27,6 @@ const techniqueTr = {
   'oil': 'Yağlı boya',
   'acrylic': 'Akrilik',
 };
+
+/// Türkçe büyük harf: Dart'ın toUpperCase'i "i"yi "I" yapar ("MIMARI"); Türkçede "İ" olmalı ("MİMARİ").
+String trUpper(String s) => s.replaceAll('i', 'İ').replaceAll('ı', 'I').toUpperCase();

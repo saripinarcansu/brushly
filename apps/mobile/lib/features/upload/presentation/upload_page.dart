@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/glass.dart';
+import '../../../core/api/api.dart';
 import '../../../core/widgets/paint_background.dart';
+import '../../library/data/catalog.dart';
+import '../../profile/data/profile_settings.dart';
+import '../data/lesson_api.dart';
 import '../data/upload_notice.dart';
 
 /// Görsel yükleme ekranı.
@@ -208,24 +213,88 @@ class _ReadCheck extends StatelessWidget {
   }
 }
 
-/// Onaydan sonra: görsel seçme. Gerçek kamera/galeri Phase 5'te.
-class _PickerCard extends StatelessWidget {
+/// Onaydan sonra: görsel seç -> önizleme + ayarlar -> "Dersimi hazırla" (sunucuya gönderir).
+class _PickerCard extends ConsumerStatefulWidget {
   const _PickerCard({super.key, required this.onReread});
 
   final VoidCallback onReread;
 
-  void _soon(BuildContext context) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(const SnackBar(content: Text('Görsel seçme yakında geliyor.'), behavior: SnackBarBehavior.floating));
+  @override
+  ConsumerState<_PickerCard> createState() => _PickerCardState();
+}
+
+class _PickerCardState extends ConsumerState<_PickerCard> {
+  List<int>? _bytes;
+  Widget? _preview;
+  String _name = 'gorsel.jpg';
+  bool _busy = false;
+  String? _error;
+  final _title = TextEditingController();
+
+  @override
+  void dispose() {
+    _title.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pick(ImageSource source) async {
+    setState(() => _error = null);
+    try {
+      // Görsel OLDUĞU GİBİ gönderilir: küçültmeyi sunucu yapar. Böylece aynı görsel hep aynı kimliği alır
+      // ve sunucu önbelleği çalışır (AI tekrar çağrılmaz).
+      final x = await ImagePicker().pickImage(source: source);
+      if (x == null) return; // vazgeçti
+      final bytes = await x.readAsBytes();
+      if (!mounted) return;
+      setState(() {
+        _bytes = bytes;
+        _preview = Image.memory(bytes, fit: BoxFit.contain);
+        _name = x.name.isEmpty ? 'gorsel.jpg' : x.name;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Görsel açılamadı. Başka bir görsel dene.');
+    }
+  }
+
+  Future<void> _submit() async {
+    final p = ref.read(profileProvider);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final job = await ref.read(lessonApiProvider).createLesson(
+            bytes: _bytes!,
+            filename: _name,
+            acknowledged: ref.read(uploadAckProvider),
+            level: p.level,
+            technique: p.technique,
+            title: _title.text,
+          );
+      if (!mounted) return;
+      context.go('/create/${job.jobId}');
+    } catch (e) {
+      if (mounted) setState(() => _error = apiErrorMessage(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    Widget source(IconData icon, String label) => Expanded(
+    return GlassPanel(
+      padding: const EdgeInsets.all(18),
+      child: _bytes == null ? _sources() : _confirm(),
+    );
+  }
+
+  Widget _sources() {
+    Widget source(IconData icon, String label, ImageSource src) => Expanded(
           child: Material(
             type: MaterialType.transparency,
             child: InkWell(
               borderRadius: BorderRadius.circular(20),
-              onTap: () => _soon(context),
+              onTap: () => _pick(src),
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 20),
                 decoration: BoxDecoration(
@@ -245,36 +314,111 @@ class _PickerCard extends StatelessWidget {
             ),
           ),
         );
-    return GlassPanel(
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('HAZIRSIN', style: BrushlyTheme.mono(size: 11)),
-          const SizedBox(height: 8),
-          const Text('Görselini seç',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: BrushlyColors.ink)),
-          const SizedBox(height: 8),
-          const Text(
-            'Çizmek istediğin görseli seç; dersini adım adım hazırlayalım.',
-            style: TextStyle(fontSize: 15, height: 1.45, color: BrushlyColors.ink2),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('HAZIRSIN', style: BrushlyTheme.mono(size: 11)),
+        const SizedBox(height: 8),
+        const Text('Görselini seç', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: BrushlyColors.ink)),
+        const SizedBox(height: 8),
+        const Text(
+          'Çizmek istediğin görseli seç; dersini adım adım hazırlayalım.',
+          style: TextStyle(fontSize: 15, height: 1.45, color: BrushlyColors.ink2),
+        ),
+        const SizedBox(height: 16),
+        Row(children: [
+          source(Icons.photo_camera_outlined, 'Fotoğraf çek', ImageSource.camera),
+          const SizedBox(width: 12),
+          source(Icons.photo_library_outlined, 'Galeriden seç', ImageSource.gallery),
+        ]),
+        if (_error != null) _ErrorText(_error!),
+        const SizedBox(height: 10),
+        Center(
+          child: TextButton.icon(
+            onPressed: widget.onReread,
+            icon: const Icon(Icons.info_outline_rounded, size: 18, color: BrushlyColors.inkMuted),
+            label: const Text('Uyarıyı tekrar oku', style: TextStyle(color: BrushlyColors.inkMuted)),
           ),
-          const SizedBox(height: 16),
-          Row(children: [
-            source(Icons.photo_camera_outlined, 'Fotoğraf çek'),
-            const SizedBox(width: 12),
-            source(Icons.photo_library_outlined, 'Galeriden seç'),
-          ]),
-          const SizedBox(height: 10),
-          Center(
-            child: TextButton.icon(
-              onPressed: onReread,
-              icon: const Icon(Icons.info_outline_rounded, size: 18, color: BrushlyColors.inkMuted),
-              label: const Text('Uyarıyı tekrar oku', style: TextStyle(color: BrushlyColors.inkMuted)),
+        ),
+      ],
+    );
+  }
+
+  Widget _confirm() {
+    final p = ref.watch(profileProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('ÖNİZLEME', style: BrushlyTheme.mono(size: 11)),
+        const SizedBox(height: 10),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 280),
+            child: Center(child: _preview),
+          ),
+        ),
+        const SizedBox(height: 14),
+        TextField(
+          controller: _title,
+          maxLength: 40,
+          enabled: !_busy,
+          decoration: InputDecoration(
+            labelText: 'Dersin adı (isteğe bağlı)',
+            hintText: 'ör. Kırmızı ayakkabı',
+            filled: true,
+            fillColor: const Color(0x80FFFFFF),
+            counterText: '',
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          GlassPill(label: levelTr[p.level] ?? p.level),
+          GlassPill(label: techniqueTr[p.technique] ?? p.technique),
+          Text('· Profil\'den değiştirebilirsin', style: BrushlyTheme.mono(size: 10, spacing: .3)),
+        ]),
+        if (_error != null) _ErrorText(_error!),
+        const SizedBox(height: 16),
+        Row(children: [
+          TextButton(
+            onPressed: _busy
+                ? null
+                : () => setState(() {
+                      _bytes = null;
+                      _preview = null;
+                    }),
+            child: const Text('Başka görsel', style: TextStyle(color: BrushlyColors.ink, fontWeight: FontWeight.w600)),
+          ),
+          const Spacer(),
+          Flexible(
+            flex: 6,
+            child: CtaButton(
+              label: _busy ? 'Gönderiliyor…' : 'Dersimi hazırla',
+              icon: Icons.auto_awesome,
+              onPressed: _busy ? null : _submit,
             ),
           ),
-        ],
-      ),
+        ]),
+      ],
+    );
+  }
+}
+
+class _ErrorText extends StatelessWidget {
+  const _ErrorText(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Icon(Icons.error_outline_rounded, size: 18, color: Color(0xFFB4483C)),
+        const SizedBox(width: 6),
+        Expanded(child: Text(text, style: const TextStyle(fontSize: 13.5, height: 1.35, color: Color(0xFF8A2E25)))),
+      ]),
     );
   }
 }

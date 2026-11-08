@@ -175,7 +175,7 @@ def main() -> int:
     p = build_overlays(plan, CAT2, {"obj_1": ring}).steps[0]
     tr = next(i for i in p.items if i.kind == "contour_trace")
     assert tr.points == ring
-    assert next(i for i in p.items if i.kind == "focus_node").center == [.6, .18]  # başlangıç: en üst nokta
+    assert "focus_node" not in kinds(p) and [c.text for c in p.chips] == ["tek akıcı çizgi"]  # "buradan başla" yok (2026-11-08)
 
     # 5d (saha testi sonrası): küçük parçalar izlenmez, büyük hedefe alt gölge konmaz, saç ana forma girmez
     plan = make_plan("tr", ["contour"], [["obj_2", "obj_3", "obj_5"]])
@@ -189,7 +189,7 @@ def main() -> int:
     assert e.center[1] + e.radii[1] < 0.8 and "measure_bracket" not in kinds(p)    # yüz elipsi, saç dahil değil
     ring = [[.2, .3], [.45, .06], [.62, .02], [.8, .3], [.85, .9], [.15, .9]]      # .62/.02: tepedeki bukle
     p = build_overlays(make_plan("tr", ["contour"], [["obj_1"]]), BARE, {"obj_1": ring}).steps[0]
-    assert next(i for i in p.items if i.kind == "focus_node").center == [.45, .06]  # kutunun üst ortasına en yakın
+    assert "focus_node" not in kinds(p)                                            # başlangıç noktası konmaz
 
     # Öğreticilik adımı: kütle = gerçek basit şekil, benzer nesnelerin hepsi, kontursuz başlangıç noktası yok
     FRUIT = NS(image_type="food", composition=NS(focal_point=(0.5, 0.5)), lighting=NS(direction="left"), perspective=NS(),
@@ -220,6 +220,31 @@ def main() -> int:
     p = build_overlays(make_plan("tr", ["structure"], [["obj_1"]]), CAT, perspective=persp).steps[0]
     assert "focus_node" not in kinds(p)                                            # özne görselinde perspektif çizilmez
     assert focus_box(CAT) == [0.1, 0.1, 0.9, 1.0] and focus_box(STREET) is None
+
+    # Gerçek sunucu dersinden (iki ayakkabı, 2026-11-08): parça/bütün ve nesnede eksen kuralları
+    SHOES = NS(image_type="object", composition=NS(focal_point=(0.5, 0.5)), lighting=NS(direction="diffuse"), perspective=NS(),
+               objects=[obj(1, "primary", "left sneaker", [.222, .204, .568, .746], .9),
+                        obj(2, "primary", "right sneaker", [.502, .212, .804, .742], .9),
+                        obj(3, "secondary", "shoelaces", [.386, .318, .808, .538], .9),
+                        obj(4, "secondary", "shoe tree", [.436, .63, .524, .73], .9)])
+    plan = make_plan("tr", ["contour"], [["obj_3"]])
+    p = build_overlays(plan, SHOES, {"obj_3": ring}).steps[0]
+    assert "contour_trace" not in kinds(p) and contour_targets(plan, SHOES) == {}   # bağcık PARÇADIR: dış hat uydurulmaz
+    assert any(c.text == "bu parçaların dış hattı" for c in p.chips)
+    plan = make_plan("tr", ["contour"], [["obj_1", "obj_2"]])
+    assert set(contour_targets(plan, SHOES)) == {"obj_1"}                          # üst üste binen kutular: yalnız ilki izlenir
+    p = build_overlays(plan, SHOES, {"obj_1": ring}).steps[0]
+    assert kinds(p).count("contour_trace") == 1 and kinds(p).count("box_handles") == 1  # öteki yumuşak kutu
+    p = build_overlays(make_plan("tr", ["structure"], [["obj_1", "obj_2"]]), SHOES).steps[0]
+    assert all(c.text not in ("hiza çizgisi", "dikey eksen") for c in p.chips)    # nesnede ortak simetri ekseni YOK
+    assert kinds(p).count("axis_line") == 4 and any(c.text == "orta eksen" for c in p.chips)  # her nesnenin kendi ekseni
+    p = build_overlays(make_plan("tr", ["structure"], [["obj_1"]]), SHOES).steps[0]
+    assert "fit_ellipse" not in kinds(p)                                           # nesnede baş/gövde elipsi yok
+    p = build_overlays(make_plan("tr", ["structure"], [["obj_2", "obj_3"]]), PERSON).steps[0]
+    assert any(c.text == "hiza çizgisi" for c in p.chips)                          # yüzde iki göz: hiza çizgisi kalır
+    TWO = NS(image_type="object", composition=NS(focal_point=(0.5, 0.5)), lighting=NS(direction="front"), perspective=NS(),
+             objects=[obj(1, "primary", "cup", [.05, .3, .4, .7], .9), obj(2, "primary", "jug", [.55, .2, .95, .8], .9)])
+    assert set(contour_targets(make_plan("tr", ["contour"], [["obj_1", "obj_2"]]), TWO)) == {"obj_1", "obj_2"}  # ayrık: ikisi de
 
     fails += check_contour_cv()
     print(f"{n_items} rehber ögesi üretildi, hata: {fails}")

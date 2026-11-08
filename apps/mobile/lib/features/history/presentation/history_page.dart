@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/glass.dart';
+import '../../../core/widgets/lesson_image.dart';
 import '../../../core/widgets/tab_bar.dart';
 import '../../../core/widgets/tab_page.dart';
 import '../../lesson/data/lesson_repository.dart';
@@ -69,13 +70,7 @@ class _VisitTile extends ConsumerWidget {
       child: Row(children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(16),
-          child: Image.asset(
-            '$dir/photo.jpg',
-            width: 72,
-            height: 72,
-            fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => const SizedBox(width: 72, height: 72, child: ColoredBox(color: BrushlyColors.lavender)),
-          ),
+          child: LessonImage('$dir/photo.jpg', width: 72, height: 72),
         ),
         const SizedBox(width: 12),
         Expanded(

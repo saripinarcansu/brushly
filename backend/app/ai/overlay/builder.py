@@ -35,6 +35,10 @@ FEATURE_MAX_AREA = 0.15  # "ana form" kümesine yalnız küçük parçalar girer
 MIN_TRACE_AREA = 0.03    # bundan küçük parçanın (göz, ağız) dış hattı GrabCut ile izlenmez
 SMALL_SHADE_AREA = 0.15  # ön/üst ışıkta alt gölge yalnız küçük parçalara konur (bütün kişiye değil)
 FRONT_LIGHT = ("front", "diffuse", "flat", "ambient", "even", "overcast")
+FACE_TYPES = {"portrait", "animal"}  # ortak simetri ekseni / baş-gövde elipsleri yalnız yüzü olan öznelerde
+PART_INSIDE = 0.6  # ikincil nesnenin kutusunun bu kadarı bir ana nesnenin içindeyse o bir PARÇADIR (bağcık, göz)
+MAX_TRACE = 3      # kontur adımında en çok bu kadar bütün nesnenin dış hattı çizilir
+TRACE_OVERLAP = 0.1  # kutusu başka izlenen nesneyle bundan fazla çakışan nesne izlenmez (yumuşak kutu)
 
 TEXT = {
     "tr": {
@@ -45,7 +49,7 @@ TEXT = {
         "shade": "gölge düşen alan",
         "detail": "buraya odaklan", "texture": "dokuyu burada çalış", "whole": "bütün kare",
         "parts": "bu parçaların dış hattı", "outline": "dış hattı bu bölgede çiz",
-        "vp": "kaçış noktası", "eye": "göz hizası",
+        "vp": "kaçış noktası", "eye": "göz hizası", "obj_axis": "orta eksen",
     },
     "en": {
         "focus": "Focal point", "ratio": "proportion", "edge": "edge", "tone": "tone",
@@ -55,7 +59,7 @@ TEXT = {
         "shade": "shadow area",
         "detail": "focus here", "texture": "work the texture here", "whole": "whole frame",
         "parts": "outline these parts", "outline": "draw the outline in this area",
-        "vp": "vanishing point", "eye": "eye level",
+        "vp": "vanishing point", "eye": "eye level", "obj_axis": "center axis",
     },
 }
 
@@ -222,6 +226,32 @@ def _simplify(pts: list[list[float]], max_vertices: int = 8) -> list[list[float]
 
 def _role(analysis, oid) -> str:
     return next((str(_g(o, "role", "")) for o in _objects(analysis) if _g(o, "id") == oid), "")
+
+
+def _overlap_frac(b, other) -> float:
+    """b kutusunun ne kadarı other'ın içinde (0..1)."""
+    ix = max(0.0, min(b[2], other[2]) - max(b[0], other[0]))
+    iy = max(0.0, min(b[3], other[3]) - max(b[1], other[1]))
+    a = _area(b)
+    return ix * iy / a if a > 0 else 0.0
+
+
+def _is_part(analysis, oid, b) -> bool:
+    """Ana nesnenin bir PARÇASI mı? (ana olmayan ve kutusunun çoğu bir ana nesnenin içinde: bağcık, göz, kalıp)"""
+    if analysis is None or _role(analysis, oid) == "primary":
+        return False
+    for o in _objects(analysis):
+        if _g(o, "role") == "primary" and _g(o, "id") != oid and _reliable(o):
+            pb = _box(_g(o, "bbox"))
+            if _area(pb) > 0.85:  # bütün kareyi kaplayan "ana nesne" (sokak, manzara) kap değildir: içindekiler bütündür
+                continue
+            if _overlap_frac(b, pb) >= PART_INSIDE:
+                return True
+    return False
+
+
+def _is_face_subject(analysis) -> bool:
+    return _enum(_g(analysis, "image_type")) in FACE_TYPES
 
 
 def _feature_boxes(analysis) -> list[list[float]]:
@@ -432,6 +462,14 @@ def _structure(step, analysis, T, lang, perspective=None):
     tg = _targets(step, analysis)
     if not tg:
         return [], [], None, False
+    if len(tg) >= 2 and not _is_face_subject(analysis):
+        # Nesneler (iki ayakkabı, meyveler...): ortak simetri ekseni YANILTIR; her nesnenin kendi orta ekseni.
+        for i, (oid, _, b) in enumerate(tg):
+            items += _own_axis(oid, b)
+            items.append(Item(kind="box_handles", object_id=oid, bbox=_pad(b, 0.005), emphasis="soft"))
+            if i == 0:
+                chips.append(_chip(T["obj_axis"], [_center(b)[0], max(0.04, b[1] - 0.02)], "above"))
+        return items, chips, None, False
     if len(tg) >= 2:
         # Birden çok parça (ör. iki göz + burun): ortak eksen + hiza çizgisi + parça kutuları.
         ub = _union([t[2] for t in tg])
@@ -453,16 +491,20 @@ def _structure(step, analysis, T, lang, perspective=None):
     oid, _, b = tg[0]
     cx, cy = _center(b)
     w, h = _size(b)
-    items.append(Item(kind="axis_line", object_id=oid,
-                      points=[[cx, _c(b[1] - 0.02)], [cx, _c(b[3] + 0.02)]]))
-    items.append(Item(kind="axis_line", object_id=oid, style="dashed", emphasis="soft",
-                      points=[[_c(cx - w * 0.35), cy], [_c(cx + w * 0.35), cy]]))
-    chips.append(_chip(T["axis"], [cx, max(0.04, b[1] - 0.02)], "right"))
+    face = _is_face_subject(analysis) or _is_scene(analysis)
+    if face:
+        items.append(Item(kind="axis_line", object_id=oid,
+                          points=[[cx, _c(b[1] - 0.02)], [cx, _c(b[3] + 0.02)]]))
+        items.append(Item(kind="axis_line", object_id=oid, style="dashed", emphasis="soft",
+                          points=[[_c(cx - w * 0.35), cy], [_c(cx + w * 0.35), cy]]))
+    else:
+        items += _own_axis(oid, b)
+    chips.append(_chip(T["axis"] if face else T["obj_axis"], [cx, max(0.04, b[1] - 0.02)], "right"))
     hy = _g(_g(analysis, "perspective"), "horizon_y", None)
     if isinstance(hy, (int, float)) and 0 <= hy <= 1:
         items.append(Item(kind="horizon_line", style="dashed", points=[[0.02, _c(hy)], [0.98, _c(hy)]]))
         chips.append(_chip(T["horizon"], [0.98, hy], "left"))
-    if not _is_scene(analysis) and 0.15 <= _area(b) < 0.8:  # baş+gövde elipsleri yalnız büyük öznede
+    if _is_face_subject(analysis) and 0.15 <= _area(b) < 0.8:  # baş+gövde elipsleri yalnız insan/hayvan öznede
         items.append(Item(kind="fit_ellipse", object_id=oid, center=[cx, _c(b[1] + h * 0.28)],
                           radii=[_c(w * 0.32), _c(h * 0.22)], style="dashed"))
         items.append(Item(kind="fit_ellipse", object_id=oid, center=[cx, _c(b[1] + h * 0.68)],
@@ -470,12 +512,36 @@ def _structure(step, analysis, T, lang, perspective=None):
     return items, chips, None, False
 
 
+def _own_axis(oid, b) -> list[Item]:
+    """Nesnenin kendi orta ekseni: uzun kenarı boyunca düz çizgi + kısa kenarda kesik yardımcı çizgi."""
+    cx, cy = _center(b)
+    w, h = _size(b)
+    if w > h * 1.15:  # yatay duran nesne
+        main = [[_c(b[0] - 0.02), cy], [_c(b[2] + 0.02), cy]]
+        cross = [[cx, _c(cy - h * 0.35)], [cx, _c(cy + h * 0.35)]]
+    else:
+        main = [[cx, _c(b[1] - 0.02)], [cx, _c(b[3] + 0.02)]]
+        cross = [[_c(cx - w * 0.35), cy], [_c(cx + w * 0.35), cy]]
+    return [Item(kind="axis_line", object_id=oid, points=main),
+            Item(kind="axis_line", object_id=oid, style="dashed", emphasis="soft", points=cross)]
+
+
+def _trace_targets(tg, analysis=None) -> list:
+    """Dış hattı izlenecek BÜTÜN nesneler (parça değil): önce ana nesneler, sonra büyükler; en çok MAX_TRACE."""
+    ok = [t for t in tg if t[0] is not None and _area(t[2]) >= MIN_TRACE_AREA and not _is_part(analysis, t[0], t[2])]
+    ok.sort(key=lambda t: (_role(analysis, t[0]) != "primary", -_area(t[2])))
+    # Kutuları üst üste binen nesnelerde GrabCut ötekinin parçasını da alır (yanlış hat): yalnız ilki izlenir.
+    out = []
+    for t in ok:
+        if all(_overlap_frac(t[2], o[2]) < TRACE_OVERLAP and _overlap_frac(o[2], t[2]) < TRACE_OVERLAP for o in out):
+            out.append(t)
+    return out[:MAX_TRACE]
+
+
 def _trace_target(tg, analysis=None):
     """Dış hattı izlenecek hedef: parça yerine BÜTÜN (önce ana nesne, sonra en büyüğü). Hepsi küçükse None."""
-    ok = [t for t in tg if t[0] is not None and _area(t[2]) >= MIN_TRACE_AREA]
-    if not ok:
-        return None
-    return min(ok, key=lambda t: (_role(analysis, t[0]) != "primary", -_area(t[2])))
+    ok = _trace_targets(tg, analysis)
+    return ok[0] if ok else None
 
 
 def _contour(step, analysis, T, lang, contours=None):
@@ -484,25 +550,34 @@ def _contour(step, analysis, T, lang, contours=None):
     if not tg or tg[0][0] is None:
         return [], [], None, False
     dim = _pad(_union([t[2] for t in tg]), 0.04)
-    big = _trace_target(tg, analysis)
-    if big is None:
-        # Yalnız küçük parçalar (göz, ağız...): her parçayı yumuşak kutuyla göster, uydurma çizgi yok.
+    wholes = _trace_targets(tg, analysis)
+    if not wholes:
+        # Yalnız parçalar (göz, ağız, bağcık...): her parçayı yumuşak kutuyla göster, uydurma dış hat yok.
         items = [Item(kind="box_handles", object_id=oid, bbox=_pad(b, 0.01), emphasis="soft") for oid, _, b in tg]
         ub = _union([t[2] for t in tg])
         return items, [_chip(T["parts"], [_center(ub)[0], ub[1]], "above")], dim, False
-    oid, _, b = big
-    pts = (contours or {}).get(oid)
-    if pts and len(pts) >= 6:
-        pts = [[_c(x), _c(y)] for x, y in pts]
-        top_mid = [_center(b)[0], b[1]]                      # "başın tepesi": kutunun üst ortasına en yakın nokta
-        start = min(pts, key=lambda p: ((p[0] - top_mid[0]) ** 2 + (p[1] - top_mid[1]) ** 2, p[1], p[0]))
-        side = max(pts, key=lambda p: p[0])                  # en sağ nokta
-        items = [Item(kind="contour_trace", object_id=oid, bbox=b, points=pts, emphasis="focus"),
-                 Item(kind="focus_node", object_id=oid, center=start, emphasis="focus")]
-        chips = [_chip(T["start"], start, "above"), _chip(T["one_line"], side, "right")]
-        return items, chips, _pad(_union([dim, _union([[p[0], p[1], p[0], p[1]] for p in pts])]), 0.0), False
+    items, chips, traced = [], [], []
+    for oid, _, b in wholes:
+        pts = (contours or {}).get(oid)
+        if pts and len(pts) >= 6:
+            pts = [[_c(x), _c(y)] for x, y in pts]
+            items.append(Item(kind="contour_trace", object_id=oid, bbox=b, points=pts, emphasis="focus"))
+            traced.append((oid, b, pts))
+        else:
+            items.append(Item(kind="box_handles", object_id=oid, bbox=_pad(b, 0.01), emphasis="soft"))
+    for oid, _, b in tg:  # izlenmeyen öteki odak nesneleri (çakışan bütünler, parçalar): yalnız yer, yumuşak kutu
+        if oid is not None and all(oid != w[0] for w in wholes):
+            items.append(Item(kind="box_handles", object_id=oid, bbox=_pad(b, 0.01), emphasis="soft"))
+    if traced:
+        # "buradan başla" noktası KONMAZ (kullanıcı geri bildirimi 2026-11-08: hep yanlış yere düşüyordu; dış hatta
+        # tek doğru başlangıç yoktur). Yalnız "tek akıcı çizgi" hatırlatması, çizginin en sağ noktasında.
+        oid, b, pts = traced[0]
+        side = max(pts, key=lambda p: p[0])
+        chips = [_chip(T["one_line"], side, "right")]
+        all_pts = [p for _, _, ps in traced for p in ps]
+        return items, chips, _pad(_union([dim, _union([[p[0], p[1], p[0], p[1]] for p in all_pts])]), 0.0), False
     # Güvenilir kontur bulunamadı: uydurma "buradan başla" noktası koyma, yalnız bölgeyi göster.
-    items = [Item(kind="box_handles", object_id=oid, bbox=_pad(b, 0.01), emphasis="soft")]
+    b = wholes[0][2]
     return items, [_chip(T["outline"], [_center(b)[0], b[1]], "below")], dim, False
 
 
@@ -592,9 +667,8 @@ def contour_targets(plan, analysis) -> dict[str, list[float]]:
     out = {}
     for s in plan.steps:
         if s.step_type == "contour":
-            big = _trace_target(_targets(s, analysis), analysis)
-            if big is not None:
-                out[big[0]] = big[2]
+            for oid, _, b in _trace_targets(_targets(s, analysis), analysis):
+                out[oid] = b
         elif s.step_type == "block_in":  # kütle adımı da gerçek şekil ister
             for oid, _, b in _block_targets(s, analysis):
                 if oid is not None and _area(b) >= MIN_TRACE_AREA:

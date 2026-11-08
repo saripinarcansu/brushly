@@ -65,8 +65,10 @@ def _open_on_frame(pts: np.ndarray, W: int, H: int) -> np.ndarray | None:
     return np.array(best)
 
 
-def _grabcut(rgb: np.ndarray, bbox):
-    """(ikili maske 0/255, çalışma W, H, kutu dikdörtgeni) ya da None. trace_object ve subject_mask ortak kullanır."""
+def _grabcut(rgb: np.ndarray, bbox, exclude: list | None = None):
+    """(ikili maske 0/255, çalışma W, H, kutu dikdörtgeni) ya da None. trace_object ve subject_mask ortak kullanır.
+    exclude: kutusu bizimkiyle çakışan ÖTEKİ nesnelerin kutuları. Onların içi "muhtemelen arka plan" sayılır;
+    yoksa GrabCut yandaki nesnenin parçasını da bizimkine katıyor (2026-11-08: yan yana iki ayakkabı)."""
     v = [float(x) for x in list(bbox)[:4]]
     bx0, bx1 = sorted((v[0], v[2]))
     by0, by1 = sorted((v[1], v[3]))
@@ -81,7 +83,19 @@ def _grabcut(rgb: np.ndarray, bbox):
     bg, fg = np.zeros((1, 65), np.float64), np.zeros((1, 65), np.float64)
     cv2.setRNGSeed(0)  # belirlenimli sonuç
     try:
-        cv2.grabCut(np.ascontiguousarray(img), mask, r, bg, fg, ITERATIONS, cv2.GC_INIT_WITH_RECT)
+        if exclude:
+            x, y, w, h = r
+            mask[:] = cv2.GC_BGD
+            mask[y:y + h, x:x + w] = cv2.GC_PR_FGD
+            for ob in exclude:
+                e = [float(t) for t in list(ob)[:4]]
+                ex0, ex1 = sorted((e[0], e[2]))
+                ey0, ey1 = sorted((e[1], e[3]))
+                sub = mask[int(round(ey0 * H)):int(round(ey1 * H)), int(round(ex0 * W)):int(round(ex1 * W))]
+                sub[sub == cv2.GC_PR_FGD] = cv2.GC_PR_BGD
+            cv2.grabCut(np.ascontiguousarray(img), mask, None, bg, fg, ITERATIONS, cv2.GC_INIT_WITH_MASK)
+        else:
+            cv2.grabCut(np.ascontiguousarray(img), mask, r, bg, fg, ITERATIONS, cv2.GC_INIT_WITH_RECT)
     except cv2.error:
         return None
     m = np.where((mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD), 255, 0).astype(np.uint8)
@@ -106,12 +120,12 @@ def subject_mask(rgb: np.ndarray, bbox, feather: float = 0.015) -> np.ndarray | 
     return np.clip(cv2.GaussianBlur(cv2.dilate(big, np.ones((k, k), np.uint8)), (0, 0), k), 0.0, 1.0)
 
 
-def trace_object(rgb: np.ndarray, bbox) -> list[list[float]] | None:
-    """Tek nesnenin dış hattı (0..1 noktalar) ya da güvenilmezse None."""
+def trace_object(rgb: np.ndarray, bbox, exclude: list | None = None) -> list[list[float]] | None:
+    """Tek nesnenin dış hattı (0..1 noktalar) ya da güvenilmezse None. exclude: bkz. _grabcut."""
     v = [float(x) for x in list(bbox)[:4]]
     bx0, bx1 = sorted((v[0], v[2]))
     by0, by1 = sorted((v[1], v[3]))
-    g = _grabcut(rgb, bbox)
+    g = _grabcut(rgb, bbox, exclude)
     if g is None:
         return None
     m, W, H, r = g
@@ -135,11 +149,25 @@ def trace_object(rgb: np.ndarray, bbox) -> list[list[float]] | None:
             for x, y in line]
 
 
+def _overlaps(a, b) -> bool:
+    """İki kutu kesişiyor mu ve biri ötekinin İÇİNDE değil mi? (parça-bütün ilişkisinde dışlama yapılmaz)"""
+    a = [float(v) for v in list(a)[:4]]
+    b = [float(v) for v in list(b)[:4]]
+    ix = min(a[2], b[2]) - max(a[0], b[0])
+    iy = min(a[3], b[3]) - max(a[1], b[1])
+    if ix <= 0 or iy <= 0:
+        return False
+    inter = ix * iy
+    small = min((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1]))
+    return inter < 0.6 * small
+
+
 def trace_objects(rgb: np.ndarray, boxes: dict[str, list[float]]) -> dict[str, list[list[float]]]:
     """{nesne_id: kutu} -> {nesne_id: noktalar}. Güvenilmez sonuçlar sözlüğe girmez."""
     out = {}
     for oid, bbox in boxes.items():
-        pts = trace_object(rgb, bbox)
+        others = [b for k, b in boxes.items() if k != oid and _overlaps(bbox, b)]
+        pts = trace_object(rgb, bbox, others or None)
         if pts:
             out[oid] = pts
     return out

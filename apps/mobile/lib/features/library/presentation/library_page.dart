@@ -5,9 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/glass.dart';
+import '../../../core/widgets/lesson_image.dart';
 import '../../../core/widgets/tab_bar.dart';
 import '../../../core/widgets/tab_page.dart';
 import '../../lesson/data/lesson_repository.dart';
+import '../../upload/data/lesson_api.dart';
 import '../data/catalog.dart';
 
 /// Kütüphane: hazır dersler + tür filtresi.
@@ -47,26 +49,73 @@ class _LibraryPageState extends State<LibraryPage> {
           ),
           const SizedBox(height: 12),
           Expanded(
-            child: items.isEmpty
-                ? ListView(children: [
-                    EmptyCard(
-                      icon: Icons.auto_awesome_outlined,
-                      title: '$_filter dersleri yakında',
-                      text: 'Bu türde henüz örnek ders yok. Şimdilik diğer derslerle başlayabilir ya da kendi görselini yükleyebilirsin.',
-                      action: TextButton(
-                        onPressed: () => setState(() => _filter = 'Tümü'),
-                        child: const Text('Tüm dersleri göster', style: TextStyle(color: BrushlyColors.ink, fontWeight: FontWeight.w600)),
-                      ),
+            child: ListView(
+              children: [
+                if (_filter == 'Tümü') const _MyLessons(),
+                if (items.isEmpty)
+                  EmptyCard(
+                    icon: Icons.auto_awesome_outlined,
+                    title: '$_filter dersleri yakında',
+                    text: 'Bu türde henüz örnek ders yok. Şimdilik diğer derslerle başlayabilir ya da kendi görselini yükleyebilirsin.',
+                    action: TextButton(
+                      onPressed: () => setState(() => _filter = 'Tümü'),
+                      child: const Text('Tüm dersleri göster', style: TextStyle(color: BrushlyColors.ink, fontWeight: FontWeight.w600)),
                     ),
-                  ])
-                : ListView.separated(
-                    itemCount: items.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 12),
-                    itemBuilder: (_, i) => _LessonTile(entry: items[i]),
-                  ),
+                  )
+                else ...[
+                  if (_filter == 'Tümü') const _SectionTitle('ÖRNEK DERSLER'),
+                  for (final e in items) ...[_LessonTile(entry: e), const SizedBox(height: 12)],
+                ],
+              ],
+            ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(6, 2, 6, 8),
+      child: Text(text, style: BrushlyTheme.mono(size: 10.5, color: BrushlyColors.ivory, spacing: 1.6)),
+    );
+  }
+}
+
+/// "Senin derslerin": yüklediğin görsellerden sunucunun ürettiği dersler.
+class _MyLessons extends ConsumerWidget {
+  const _MyLessons();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mine = ref.watch(serverLessonsProvider);
+    return mine.when(
+      loading: () => const SizedBox.shrink(),
+      error: (_, _) => Padding(
+        padding: const EdgeInsets.fromLTRB(6, 0, 6, 12),
+        child: Text('Sunucu kapalı: kendi derslerin şu an görünmüyor.',
+            style: BrushlyTheme.mono(size: 10, color: BrushlyColors.ivory, spacing: .4)),
+      ),
+      data: (list) => list.isEmpty
+          ? const SizedBox.shrink()
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const _SectionTitle('SENİN DERSLERİN'),
+                for (final l in list) ...[
+                  _LessonTile(entry: CatalogEntry(l.id, 'Senin dersin')),
+                  const SizedBox(height: 12),
+                ],
+                const SizedBox(height: 6),
+              ],
+            ),
     );
   }
 }
@@ -126,13 +175,7 @@ class _LessonTile extends ConsumerWidget {
         child: Row(children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(16),
-            child: Image.asset(
-              '$dir/photo.jpg',
-              width: 92,
-              height: 92,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => const SizedBox(width: 92, height: 92, child: ColoredBox(color: BrushlyColors.lavender)),
-            ),
+            child: LessonImage('$dir/photo.jpg', width: 92, height: 92),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -142,7 +185,7 @@ class _LessonTile extends ConsumerWidget {
               data: (l) => Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(entry.category.toUpperCase(), style: BrushlyTheme.mono(size: 10, spacing: 1.6)),
+                  Text(trUpper(entry.category), style: BrushlyTheme.mono(size: 10, spacing: 1.6)),
                   const SizedBox(height: 3),
                   Text(l.title,
                       maxLines: 1,

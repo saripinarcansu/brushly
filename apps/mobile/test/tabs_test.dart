@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:brushly/app.dart';
 import 'package:brushly/core/theme/app_theme.dart';
 import 'package:brushly/features/history/data/history.dart';
+import 'package:brushly/features/library/data/catalog.dart';
+import 'package:brushly/features/upload/data/lesson_api.dart';
 
 Future<void> _settle(WidgetTester tester) async {
   await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400))); // ders dosyalarını okuma
@@ -38,12 +40,21 @@ void main() {
     expect(list.first.reachedEnd, isFalse);
   });
 
+  test('Türkçe büyük harf', () {
+    expect(trUpper('Mimari'), 'MİMARİ');
+    expect(trUpper('Işık ve gölge'), 'IŞIK VE GÖLGE');
+  });
+
   testWidgets('Sekmeler: Kütüphane -> ders -> geri -> Geçmiş -> Profil', (tester) async {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(const ProviderScope(child: BrushlyApp()));
+    // Testte sunucu yok: "Senin derslerin" boş gelsin.
+    await tester.pumpWidget(ProviderScope(
+      overrides: [serverLessonsProvider.overrideWith((ref) async => const <ServerLessonSummary>[])],
+      child: const BrushlyApp(),
+    ));
     await _settle(tester);
 
     // Geçmiş başta boş.

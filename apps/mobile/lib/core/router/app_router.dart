@@ -6,6 +6,7 @@ import '../../features/home/presentation/home_page.dart';
 import '../../features/lesson/presentation/lesson_page.dart';
 import '../../features/library/presentation/library_page.dart';
 import '../../features/profile/presentation/profile_page.dart';
+import '../../features/upload/presentation/create_page.dart';
 import '../../features/upload/presentation/upload_page.dart';
 
 /// Uygulamanın sayfa haritası. Yeni ekranlar buraya eklenir.
@@ -18,6 +19,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/history', builder: (context, state) => const HistoryPage()),
       GoRoute(path: '/profile', builder: (context, state) => const ProfilePage()),
       GoRoute(path: '/upload', builder: (context, state) => const UploadPage()),
+      GoRoute(path: '/create/:jobId', builder: (context, state) => CreatePage(jobId: state.pathParameters['jobId'] ?? '')),
       GoRoute(
         path: '/lesson/:id',
         builder: (context, state) => LessonPage(

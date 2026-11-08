@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/widgets/glass.dart';
+import '../../../../core/widgets/lesson_image.dart';
 import '../../data/lesson_models.dart';
 import 'guide_layer.dart';
 import 'guide_painter.dart';
@@ -129,7 +130,7 @@ class _GuideStageState extends State<GuideStage> with TickerProviderStateMixin {
                     fit: StackFit.expand,
                     children: [
                       if (image != null)
-                        Image.asset(image, fit: BoxFit.fill, gaplessPlayback: true)
+                        LessonImage(image, fit: BoxFit.fill, gapless: true)
                       else
                         const ColoredBox(color: BrushlyColors.ivory),
                       if (widget.guidesOn) ...[

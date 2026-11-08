@@ -1,4 +1,4 @@
-# BRUSHLY — PROJE DURUMU (STATE) · v2026-11-05g
+# BRUSHLY — PROJE DURUMU (STATE) · v2026-11-08e
 
 > Bu dosya projenin TEK doğruluk kaynağıdır. Yeni bir Claude sohbetine/hesabına bunu verirsen kaldığımız yerden devam edebilir.
 > Güncellerken dosyanın TAMAMI değiştirilir ("sonuna ekle" yöntemi kullanılmaz). Konum: `docs\STATE.md`.
@@ -82,7 +82,7 @@ Kullanıcı yalnız "nereye" değil "**neyle ve nasıl**" çizeceğini de öğre
 | 0.5 | AI/CV Kalite Laboratuvarı | ✅ bitti (`lab-v1`); öğreticilik iyileştirmeleri sürecek (Bölüm 4.7) |
 | 1 | Flutter iskeleti | ✅ bitti (Bölüm 9) |
 | **2** | **UI / tasarım sistemi** | 🟡 ana ekran, adım ekranı, yükleme uyarısı, Kütüphane / Geçmiş / Profil sekmeleri çalışıyor (Bölüm 9) |
-| 3+4 | FastAPI + PostgreSQL | ⏳ |
+| 3+4 | FastAPI + PostgreSQL | 🟡 ilk dilim: lab sunucusu çalışıyor (Bölüm 10); PostgreSQL/MinIO/jobs tablosu Phase 4 |
 | 5 | Yükleme (uyarı metni hazır: `app/core/notices.py`) | ⏳ |
 | 6 | AI analiz (yayın sağlayıcısı + yaş kararı, Bölüm 2.1) | ⏳ |
 | 7 | Plan + **Malzeme rehberi** (Bölüm 1.1) | ⏳ |
@@ -135,12 +135,14 @@ API: `build_overlays(plan, analysis, contours=None, perspective=None) → Overla
 - **structure (sahne + kaçış noktası bulunduysa):** perspektif rehberi = kaçış noktası düğümü + oradan açılan kesik kaçış çizgileri (en fazla 8; algılanan çizgiler + 4 köşe) + kaçış noktası hizasında "göz hizası" çizgisi. Kaçış noktası: HoughLinesP çizgileri, 8–82° açı, ızgara oylaması; destek ≥8 çizgi ve ≥0.25 değilse YOK ("yanlış göstermektense hiç gösterme"). 018 sokak: [0.465, 0.633], destek 0.78; diğer test görsellerinde yok.
 - **structure (diğer):** ≥2 parça → ortak dikey eksen + aynı hizadaki iki parçayı bağlayan hiza çizgisi + yumuşak kutular. Tek parça → eksen + kesik yatay + ufuk; baş/gövde elipsleri yalnız alan 0.15–0.8 ve sahne değilse.
 - **contour:** alanı ≥0.03 olan ilk hedef izlenir (GrabCut, kutu %5 büyütülür; maske/kutu 0.15–0.97; çizgi kutunun genişliğinin ≥%50'si, yüksekliğinin ≥%30'u; kadraj kenarındaki parçalar atılır → açık çizgi). Nokta varsa ışıldayan gerçek kontur + "buradan başla" (kutunun üst ortasına en yakın kontur noktası) + "tek akıcı çizgi". Nokta yoksa bölge + başlangıç. Yalnız küçük parçalar (göz, ağız) → yumuşak kutular + "bu parçaların dış hattı". Dikdörtgen "kontur" ASLA çizilmez.
+- **Parça/bütün ve nesne kuralları (2026-11-08, gerçek sunucu dersi: iki ayakkabı):** ana olmayan ve kutusunun ≥%60'ı bir ana nesnenin içinde olan nesne PARÇADIR (bağcık, göz, ayakkabı kalıbı; bütün kareyi kaplayan ana nesne kap sayılmaz) → dış hattı GrabCut ile izlenmez, yumuşak kutu + "bu parçaların dış hattı". Kontur adımı en çok 3 BÜTÜN nesneyi izler; kutuları >%10 çakışanlardan yalnız ilki izlenir (GrabCut ötekinin parçasını alıyordu), ötekiler yumuşak kutu. Ortak simetri ekseni + "hiza çizgisi" + baş/gövde elipsleri YALNIZ portre/hayvan; nesnelerde her nesnenin kendi "orta ekseni" (uzun kenar boyunca + kesik kısa çizgi).
+- **"buradan başla" KALDIRILDI (2026-11-08d, kullanıcı: "hep sıkıntılı"):** dış hatta tek doğru başlangıç yok; kontur adımında yalnız "tek akıcı çizgi" hatırlatması (çizginin en sağ noktasında). Komşu nesne dışlama: `trace_objects` kutusu çakışan (ama biri ötekinin içinde olmayan) öteki nesnelerin kutularını GrabCut'ta "muhtemelen arka plan" yapar (`_grabcut(..., exclude)`); ayakkabıda sol tekin hattı sağ tekin bağcıklarına taşmıyor. Çakışma yoksa eski yol (sonuçlar aynı). Not: kenar uyumu / dışbükeylik ile "kontur güvenilir mi" ölçümü denendi, iyi ve kötü konturları AYIRMADI → kullanılmadı.
 - **detail/texture:** güvenilir hedeflere yumuşak kutu + karartma.
 - **value:** ön/yumuşak ışıkta ok yok ("ışık önden · gölgeler yumuşak"); yan ışıkta ok. Gölge taraması hedef başına; alt gölge yalnız alanı <0.15 parçalara.
 - **finish:** köşe işaretleri + alt şeritte kontrol listesi (oran/kenar/ton).
 - **Etiketler:** `_tidy_chips` kareden taşırmaz, üst üste bindirmez.
 - **edge_lift kararı (6.1):** 172 kutunun 33'ü <1 ama çoğu doğru pürüzsüz nesne (gökyüzü, bulut, yüz). Kutu gizlemek için KULLANILMAZ; yalnız raporlanır. Yalnız lab'da hesaplanıyor (`run_ai`).
-- `labels.py` nesne adını Türkçeleştirir (bilinmeyen kalır: "mountain range"). Kalıcı çözüm: Stage 1'e `label_tr` (Phase 6).
+- `labels.py` nesne adını Türkçeleştirir: kelime sözlüğü (~380 sözcük: hayvan, vücut, doğa, yapı, eşya, giysi, yiyecek, taşıt, renk/konum sıfatları) + ad tamlamaları için `PHRASES` ("shoe tree" → "ayakkabı kalıbı", "mountain range" → "sıradağlar"; Türkçede tamlama kelime kelime çevrilemez). Bir sözcük bile bilinmiyorsa özgün ad kalır. 2026-11-08'de sunucu derslerindeki eksiklerle genişletildi. Kalıcı çözüm: Stage 1'e `label_tr` (Phase 6). Sunucu ders adı da buradan (`default_title`: "Spor ayakkabı").
 
 ### 4.5 Test araçları (hepsi AI çağırmaz, son satır TAMAM)
 | Komut | Ne yapar |
@@ -151,6 +153,7 @@ API: `build_overlays(plan, analysis, contours=None, perspective=None) → Overla
 | `python -m evals.check_injection` | Birim testi (8 saldırı, 19 normal tabela) + 041–045 kayıtlarını denetler |
 | `python -m evals.check_notices` | Yükleme uyarısı kuralları |
 | `python -m evals.check_tools` | Malzeme rehberi: kalem önerisi kuralları (Bölüm 1.1) |
+| `python -m evals.check_server` | Sunucu: onaysız yükleme reddi, görsel doğrulama, sahte AI ile tam ders, EXIF/GPS silme, önbellek (Bölüm 10) |
 | `python -m evals.overlay_preview --plan P --analysis A --image G` | HTML önizleme (`backend\outputs\overlay_preview\`); `--no-contour`, `--demo` |
 Golden set: 006 kedi, 001 kadın, 003 gölgeli portre, 005 çocuk, 011 dağ, 018 sokak, 024 meyve, 025 ayakkabı, 029 pasta (Türkçe "pasta" = kek; ad doğru), 040 yazılı.
 
@@ -272,7 +275,7 @@ Tüm ekranlarda `object-fit: cover` tam ekran arka plan; Flutter'da `Image.asset
 ---
 
 ## 7. SIRADAKİ ADIMLAR (öneri sırası)
-1. **Phase 2 kalanları** (aşağıda 2.); öğreticilik 3. turu (Bölüm 4.7 kalanlar) araya serpiştirilir — sonuç doğrudan uygulamada (`export_demo_lesson` → `flutter run -d chrome`) görülür.
+1. **Uygulamayı sunucuya bağla** (Bölüm 10 "Sıradaki"). Sonra Phase 2 kalanları (aşağıda 2.); öğreticilik 3. turu (Bölüm 4.7 kalanlar) araya serpiştirilir — sonuç doğrudan uygulamada (`export_demo_lesson` → `flutter run -d chrome`) görülür.
 2. Phase 2 kalanları: Yardım AI / "Çizimimi kontrol et" yer tutucuları (şimdilik "yakında" bildirimi), kalıcı saklama kararı (geçmiş/tercihler; yerel paket mi, Phase 3 sunucusu mu), `material_ui` geçişi (Bölüm 9). (Yükleme uyarısı ve sekmeler yapıldı.)
 3. Phase 3+4: FastAPI + PostgreSQL; `LessonRepository` sunucudan okuyacak (arayüz aynı).
 4. Phase 6'dan önce: Bölüm 2.1 (yaş + sağlayıcı + hukuk). Gerçek telefon testi: Samsung A24 (USB hata ayıklama kurulumu o zaman).
@@ -293,6 +296,21 @@ Tüm ekranlarda `object-fit: cover` tam ekran arka plan; Flutter'da `Image.asset
   - **Profil** (`/profile`, ana ekrandaki "C" avatarı da açar): seviye + teknik tercihi (`profileProvider`; yağlı boya/akrilik "yakında"), "Elindeki malzemeler" (yakında, Bölüm 1.1). Şimdilik yalnız uygulama açıkken; ders üretimine Phase 3+'ta bağlanacak.
 - **Kalem paneli:** `step_card.dart` `PencilPanel` (6 hücreli sertlik ölçeği, sarı çerçeve = bu adımın kalemi; ton adımında açık/orta/koyu etiketleri; 4 noktalı bastırma göstergesi). Model: `lesson_models.dart` `StepTool`, `Lesson.tools/materials/toolAt()`; `tools` yoksa (eski ders) panel görünmez.
 - Testler: `flutter analyze`, `flutter test` (widget: ana ekran → ders → ileri/geri/katman; model çözme; yükleme: onaysız geçilmez, onaylı seçim ekranı, metin kuralları; sekmeler: kütüphane/filtre/ders/geri/geçmiş/devam/profil; geçmiş kuralları). Uzun ekranlarda testte dokunmadan önce `ensureVisible`. Testte `BrushlyTheme.useGoogleFonts = false`; ders ekranında sürekli animasyon olduğu için `pumpAndSettle` yerine sabit `pump`. Dar ekran taşmalarına karşı satırlardaki metinler `Flexible` + ellipsis.
+
+---
+
+## 10. SUNUCU (Phase 3 — ilk dilim, 2026-11-08) — `backend/app/main.py`
+- **Ne:** FastAPI lab sunucusu; yüklenen görselden laboratuvar hattıyla ders üretir: analiz (AI) → plan (AI; hata/geçersizse yedek plan, `strict=False`) → rehber + kalem (kod). Çıktı uygulamanın örnek dersleriyle AYNI `lesson.json` biçimi.
+- **Çalıştırma (backend'den):** `uvicorn app.main:app --port 8000` → http://127.0.0.1:8000/docs (her uç nokta oradan denenebilir). AI'sız: `$env:BRUSHLY_FAKE_AI="1"` (sahte AI). Paketler: `requirements-server.txt` (fastapi 0.162.2, uvicorn 0.54.0, python-multipart 0.0.33; PyPI'den 2026-11-08'de doğrulandı).
+- **Uç noktalar:** `GET /health` · `GET /notice` · `POST /lessons` (multipart: image, acknowledged, level, technique, language, title) → 202 + iş · `GET /jobs/{id}` (queued/analyzing/planning/guides/done/failed + Türkçe mesaj) · `GET /lessons` · `GET /lessons/{id}` · `GET /lessons/{id}/files/{dosya}` (yalnız 5 katman dosyası).
+- **Kurallar:** yalnız 127.0.0.1; CORS yalnız localhost; katman `free_lab` → onaysız yükleme 403 (`notices.upload_allowed`); görsel doğrulama (Pillow, ≤15 MB), yeniden kaydedilir → EXIF/GPS silinir, en uzun kenar 2048; AI hataları sade Türkçe mesaj (anahtar, günlük kota, yoğunluk); görseldeki komut benzeri yazı `warnings`'e yazılır.
+- **Önbellek:** ders kimliği = `u_` + hash(görsel sha256 + seviye + teknik + dil + `PIPELINE_VERSION`) → aynı istek AI çağırmaz; aynı görsel farklı seviye → analiz önbellekten.
+- **GEÇİCİ (mimari aynı, Phase 4'te değişecek):** veri `backend/outputs/server_data/` klasöründe (`LessonStore`: uploads/, analyses/, lessons/; `outputs/` kuralıyla GitHub'a gitmez) — yerine PostgreSQL + MinIO; işler bellekte, tek işçi (`JobRunner`) — yerine `jobs` tablosu. Hesap/kimlik (Firebase) yok.
+- **Kod:** `app/lessons/assemble.py` (ders birleştirme; `export_demo_lesson` da bunu kullanır — çıktı bayt bayt aynı doğrulandı), `store.py`, `pipeline.py` (`save_upload`, `build_lesson`, `JobRunner`), `app/vision/tones.py` (5 tonlu değer haritası; önizlemedeki `_value_preview` ile aynı).
+- **Plan önbelleği (2026-11-08d):** AI planı da saklanır (`analyses/plan_...json`; anahtar: görsel + seviye + teknik + dil + plan komut sürümü + model; yalnız `source=ai`). `PIPELINE_VERSION` (şu an 4) artınca dersler AI çağrılmadan yeniden çizilir.
+- **Düzeltmeler (2026-11-08c):** ders adı verilmezse ana nesnenin Türkçe adı (`default_title`: "left/right ..." atılır, `localize_label`; sözlükte yoksa konu türü — "sneaker" sözlükte yok → "Nesne"; `labels.py` sözlüğü genişletilecek / kalıcı çözüm Stage 1 `label_tr`). Uygulama görseli küçültmeden gönderir (aynı görsel = aynı kimlik = önbellek). Kalem notları bastırma sözünü tekrarlamaz.
+- **İlk gerçek deneme (2026-11-08):** 025 ayakkabı, gerçek Gemini → `done`, 8 adım. Not: `/docs` deneme sayfası dosya alanını yazı kutusu gösterebiliyor (OpenAPI 3.1) → denemeler PowerShell'de `curl.exe -F "image=@dosya"` ile. PowerShell 5.1 Türkçe harfleri bozuk GÖSTERİR (veri doğru).
+- **Uygulama bağlantısı (2026-11-08):** `lib/core/api/api.dart` (`kApiBase` = `--dart-define=BRUSHLY_API`, varsayılan `http://127.0.0.1:8000`; `dioProvider`; `apiErrorMessage` sade Türkçe), `lib/features/upload/data/lesson_api.dart` (`LessonApi.createLesson/job/lessons`, `serverLessonsProvider`), Yükleme ekranı: `image_picker` ile kamera/galeri → önizleme + isteğe bağlı ders adı + Profil'deki seviye/teknik → "Dersimi hazırla" → `/create/:jobId` (`create_page.dart`: 1.5 sn'de bir iş durumu; 3 aşama; bitince `/lesson/<id>`; hata → "Tekrar dene"). `LessonRepository`: `u_` ile başlayan dersler sunucudan (`GET /lessons/<id>`), görseller `LessonImage` (http → Image.network, değilse asset). Kütüphane'de "SENİN DERSLERİN" bölümü (sunucu kapalıysa sade not) + "ÖRNEK DERSLER". `trUpper()` (Türkçe büyük harf: MİMARİ). Testlerde sunucu yok: `serverLessonsProvider` boş liste ile override edilir.
 
 ---
 
