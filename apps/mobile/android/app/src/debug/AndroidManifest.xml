@@ -4,4 +4,8 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- BRUSHLY (yalniz HATA AYIKLAMA surumu): telefon, USB uzerinden bilgisayardaki lab sunucusuna
+         http://127.0.0.1:8000 ile baglanir (adb reverse). Android duz http'yi varsayilan olarak engeller;
+         bu ayar YALNIZ 127.0.0.1 ve localhost icin izin verir. Yayin surumunu ETKILEMEZ. -->
+    <application android:networkSecurityConfig="@xml/network_security_config"/>
 </manifest>

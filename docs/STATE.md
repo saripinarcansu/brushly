@@ -1,4 +1,4 @@
-# BRUSHLY — PROJE DURUMU (STATE) · v2026-11-08f
+# BRUSHLY — PROJE DURUMU (STATE) · v2026-11-08g
 
 > Bu dosya projenin TEK doğruluk kaynağıdır. Yeni bir Claude sohbetine/hesabına bunu verirsen kaldığımız yerden devam edebilir.
 > Güncellerken dosyanın TAMAMI değiştirilir ("sonuna ekle" yöntemi kullanılmaz). Konum: `docs\STATE.md`.
@@ -276,7 +276,7 @@ Tüm ekranlarda `object-fit: cover` tam ekran arka plan; Flutter'da `Image.asset
 ---
 
 ## 7. SIRADAKİ ADIMLAR (öneri sırası)
-1. **Uygulamayı sunucuya bağla** (Bölüm 10 "Sıradaki"). Sonra Phase 2 kalanları (aşağıda 2.); öğreticilik 3. turu (Bölüm 4.7 kalanlar) araya serpiştirilir — sonuç doğrudan uygulamada (`export_demo_lesson` → `flutter run -d chrome`) görülür.
+1. **Hesap + kalıcı kayıt** (misafir girişi, Geçmiş/tercihlerin kaybolmaması; Phase 4 veritabanına geçişin başı). Uygulama-sunucu bağlantısı ve telefon testi YAPILDI. Sonra Phase 2 kalanları (aşağıda 2.); öğreticilik 3. turu (Bölüm 4.7 kalanlar) araya serpiştirilir — sonuç doğrudan uygulamada (`export_demo_lesson` → `flutter run -d chrome`) görülür.
 2. Phase 2 kalanları: Yardım AI / "Çizimimi kontrol et" yer tutucuları (şimdilik "yakında" bildirimi), kalıcı saklama kararı (geçmiş/tercihler; yerel paket mi, Phase 3 sunucusu mu), `material_ui` geçişi (Bölüm 9). (Yükleme uyarısı ve sekmeler yapıldı.)
 3. Phase 3+4: FastAPI + PostgreSQL; `LessonRepository` sunucudan okuyacak (arayüz aynı).
 4. Phase 6'dan önce: Bölüm 2.1 (yaş + sağlayıcı + hukuk). Gerçek telefon testi: Samsung A24 (USB hata ayıklama kurulumu o zaman).
@@ -296,6 +296,12 @@ Tüm ekranlarda `object-fit: cover` tam ekran arka plan; Flutter'da `Image.asset
   - **Geçmiş** (`/history`): `features/history/data/history.dart` `historyProvider` (en yeni üstte; `lastStep`, `maxStep`, `total`); ders ekranı her adımda bildirir. "Devam et" → `/lesson/<id>?adim=N` (1'den sayılır). Şimdilik yalnız uygulama açıkken.
   - **Profil** (`/profile`, ana ekrandaki "C" avatarı da açar): seviye + teknik tercihi (`profileProvider`; yağlı boya/akrilik "yakında"), "Elindeki malzemeler" (yakında, Bölüm 1.1). Şimdilik yalnız uygulama açıkken; ders üretimine Phase 3+'ta bağlanacak.
 - **Kalem paneli:** `step_card.dart` `PencilPanel` (6 hücreli sertlik ölçeği, sarı çerçeve = bu adımın kalemi; ton adımında açık/orta/koyu etiketleri; 4 noktalı bastırma göstergesi). Model: `lesson_models.dart` `StepTool`, `Lesson.tools/materials/toolAt()`; `tools` yoksa (eski ders) panel görünmez.
+- **Telefonda çalışıyor (2026-11-08):** Samsung A24 (SM A245F, Android 16 / API 36). Kullanıcı telefon kamerasıyla bir klavye fotoğrafı çekti → lab sunucusu → 8 adımlı ders. Kurulum:
+  - Telefon: Geliştirici seçenekleri → USB hata ayıklama; "Bu bilgisayara her zaman izin ver". `unauthorized` görünürse: kabloyu çıkar-tak / "USB hata ayıklama yetkilerini iptal et" / `adb kill-server`.
+  - Sunucuya bağlantı USB üzerinden: `& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" reverse tcp:8000 tcp:8000` (her kablo takışında yeniden) → telefonda `http://127.0.0.1:8000` bilgisayardaki sunucudur; `kApiBase` değişmedi.
+  - Android düz http'yi engeller: YALNIZ hata ayıklama sürümünde `android/app/src/debug/AndroidManifest.xml` → `android:networkSecurityConfig`, `android/app/src/debug/res/xml/network_security_config.xml` (yalnız 127.0.0.1 ve localhost). Yayın sürümünde https olacak.
+  - Kurulum: `flutter run -d SM`. İlk derleme NDK 28.2.13676358, Build-Tools 36, CMake 3.22.1 indirir (uzun sürer). "Error connecting to the service protocol" (hot reload bağlantısı) uygulamayı etkilemez.
+  - **Ders (2026-11-08):** derleme sırasında bilgisayar kapanınca Gradle önbelleği bozuldu ("immutable workspace modified", "lock protocol … found 0", "zip END header not found"). Çözüm: `Get-Process java, javaw | Stop-Process -Force` (gradlew --stop JAVA_HOME olmadığı için çalışmıyor) → `$HOME\.gradle\caches`, `$HOME\.gradle\daemon`, `android\.gradle` sil → `flutter clean; flutter pub get` → yeniden derle. NDK yarım kaldıysa: Android Studio → SDK Manager → SDK Tools → Show Package Details → NDK 28.2.13676358.
 - Testler: `flutter analyze`, `flutter test` (widget: ana ekran → ders → ileri/geri/katman; model çözme; yükleme: onaysız geçilmez, onaylı seçim ekranı, metin kuralları; sekmeler: kütüphane/filtre/ders/geri/geçmiş/devam/profil; geçmiş kuralları). Uzun ekranlarda testte dokunmadan önce `ensureVisible`. Testte `BrushlyTheme.useGoogleFonts = false`; ders ekranında sürekli animasyon olduğu için `pumpAndSettle` yerine sabit `pump`. Dar ekran taşmalarına karşı satırlardaki metinler `Flexible` + ellipsis.
 
 ---
