@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/storage/local_store.dart';
+
 /// Kullanıcının ders tercihleri. Yeni derslerin planı bunlarla hazırlanacak (sunucu gelince, Phase 3+).
-/// ŞİMDİLİK yalnız uygulama açıkken hatırlanır.
+/// Cihazda saklanır (uygulama kapanınca da kalır).
 class ProfileSettings {
   const ProfileSettings({this.level = 'intermediate', this.technique = 'pencil'});
 
@@ -21,12 +23,28 @@ const comingTechniques = ['oil', 'acrylic'];
 
 class ProfileNotifier extends Notifier<ProfileSettings> {
   @override
-  ProfileSettings build() => const ProfileSettings();
+  ProfileSettings build() {
+    final j = ref.watch(localStoreProvider).getJson(StoreKeys.profile);
+    if (j is! Map) return const ProfileSettings();
+    final level = j['level'], technique = j['technique'];
+    return ProfileSettings(
+      level: levelSteps.containsKey(level) ? level as String : 'intermediate',
+      technique: readyTechniques.contains(technique) ? technique as String : 'pencil',
+    );
+  }
 
-  void setLevel(String v) => state = state.copyWith(level: v);
+  void _save() => ref.read(localStoreProvider).setJson(StoreKeys.profile, {'level': state.level, 'technique': state.technique});
+
+  void setLevel(String v) {
+    if (!levelSteps.containsKey(v)) return;
+    state = state.copyWith(level: v);
+    _save();
+  }
 
   void setTechnique(String v) {
-    if (readyTechniques.contains(v)) state = state.copyWith(technique: v);
+    if (!readyTechniques.contains(v)) return;
+    state = state.copyWith(technique: v);
+    _save();
   }
 }
 

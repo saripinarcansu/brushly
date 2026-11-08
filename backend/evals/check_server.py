@@ -39,7 +39,7 @@ def _image(color=(200, 120, 60), exif_gps=False) -> bytes:
 def _wait(c: TestClient, job_id: str, timeout=60.0) -> dict:
     end = time.time() + timeout
     while time.time() < end:
-        j = c.get(f"/jobs/{job_id}").json()
+        j = c.get(f"/jobs/{job_id}").json()  # istemcinin varsayılan başlığında anahtar var
         if j["status"] in ("done", "failed"):
             return j
         time.sleep(0.2)
@@ -53,7 +53,7 @@ def main() -> int:
         if not cond:
             bad.append(msg)
 
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         fake = Providers(analysis=FakeProvider(), plan=FakePlanProvider())
         app = create_app(Path(tmp), fake, "fake")
         c = TestClient(app)
@@ -63,6 +63,14 @@ def main() -> int:
         ok(c.get("/notice").json().get("ack_required") is not None or "title" in c.get("/notice").json(), "/notice metni yok")
 
         files = {"image": ("kedi.jpg", _image(exif_gps=True), "image/jpeg")}
+        # 0) Misafir hesabı: anahtarsız istek reddedilir
+        r = c.post("/lessons", files=files, data={"acknowledged": "true"})
+        ok(r.status_code == 401 and r.json()["detail"]["code"] == "auth_required", f"anahtarsız: {r.status_code}")
+        ok(c.get("/lessons", headers={"Authorization": "Bearer uydurma"}).status_code == 401, "uydurma anahtar kabul edildi")
+        g = c.post("/auth/guest").json()
+        ok(len(g.get("token", "")) >= 32 and g.get("kind") == "guest", f"misafir: {g}")
+        c.headers["Authorization"] = f"Bearer {g['token']}"
+        ok(c.get("/me").json().get("user_id") == g["user_id"], "/me")
         # 1) Onaysız yükleme reddedilir
         r = c.post("/lessons", files=files, data={"level": "intermediate"})
         ok(r.status_code == 403 and r.json()["detail"]["code"] == "ack_required", f"onaysız yükleme: {r.status_code} {r.text[:120]}")
@@ -91,7 +99,21 @@ def main() -> int:
         ok(c.get(f"/lessons/{lid}/files/lesson.json").status_code == 404, "katman dışı dosya verilmemeli")
         ok(c.get("/lessons/..%2F..%2Fx/files/photo.jpg").status_code == 404, "klasör dışına çıkma engellenmeli")
         lst = c.get("/lessons").json()["lessons"]
-        ok(len(lst) == 1 and lst[0]["id"] == lid and lst[0]["steps"] > 0, f"ders listesi: {lst}")
+        ok(len(lst) == 1 and lst[0]["id"] == lid and lst[0]["steps"] > 0 and lst[0]["title"] == "Test Topu", f"ders listesi: {lst}")
+
+        # 4b) Başka kullanıcı: A'nın dersini/işini görmez; aynı görseli yüklerse önbellekten anında, kendi adıyla
+        b = TestClient(app)
+        b.headers["Authorization"] = f"Bearer {b.post('/auth/guest').json()['token']}"
+        ok(b.get("/lessons").json()["lessons"] == [], "B, A'nın derslerini görüyor")
+        ok(b.get(f"/lessons/{lid}").status_code == 404 and b.get(f"/jobs/{job['job_id']}").status_code == 404, "B, A'nın dersine/işine erişti")
+        calls = fake.analysis.calls, fake.plan.calls
+        rb = b.post("/lessons", files=files, data={"acknowledged": "true", "title": "Benim topum"}).json()
+        ok(rb["status"] == "done" and rb["lesson_id"] == lid, f"B önbellek: {rb}")
+        ok((fake.analysis.calls, fake.plan.calls) == calls, "B için AI yeniden çağrıldı")
+        ok(b.get(f"/lessons/{lid}").json()["title"] == "Benim topum" and c.get(f"/lessons/{lid}").json()["title"] == "Test Topu",
+           "her kullanıcı kendi ders adını görmeli")
+        ok(b.delete("/me").json() == {"deleted": True} and b.get("/me").status_code == 401, "hesap silme")
+        ok(c.get(f"/lessons/{lid}").status_code == 200, "B silinince A'nın dersi kaybolmamalı")
 
         # 5) Yüklenen görselde EXIF/GPS kalmaz
         up = next((Path(tmp) / "uploads").glob("*.jpg"))
@@ -120,8 +142,11 @@ def main() -> int:
 
         # 9) AI yokken anlaşılır hata
         c2 = TestClient(create_app(Path(tmp) / "b", None, "yok"))
+        c2.headers["Authorization"] = f"Bearer {c2.post('/auth/guest').json()['token']}"
         r = c2.post("/lessons", files=files, data={"acknowledged": "true"})
         ok(r.status_code == 503 and r.json()["detail"]["code"] == "no_ai", f"AI yokken: {r.status_code}")
+        for client in (c, c2):  # veritabanı dosyalarını bırak (Windows geçici klasörü silebilsin)
+            client.app.state.db_engine.dispose()
 
     for b in bad:
         print("HATA:", b)

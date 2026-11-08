@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/storage/local_store.dart';
+
 /// Açılan bir dersin ilerlemesi.
 class LessonVisit {
   const LessonVisit({
@@ -20,13 +22,40 @@ class LessonVisit {
   final DateTime at;
 
   bool get reachedEnd => maxStep >= total - 1;
+
+  Map<String, Object> toJson() =>
+      {'id': id, 'title': title, 'last': lastStep, 'max': maxStep, 'total': total, 'at': at.toIso8601String()};
+
+  static LessonVisit? fromJson(Object? j) {
+    if (j is! Map) return null;
+    try {
+      return LessonVisit(
+        id: j['id'] as String,
+        title: j['title'] as String,
+        lastStep: (j['last'] as num).toInt(),
+        maxStep: (j['max'] as num).toInt(),
+        total: (j['total'] as num).toInt(),
+        at: DateTime.parse(j['at'] as String),
+      );
+    } catch (_) {
+      return null; // bozuk kayıt: atla
+    }
+  }
 }
 
-/// Ders geçmişi (en yeni en üstte). ŞİMDİLİK yalnız uygulama açıkken hatırlanır;
-/// kalıcı saklama Phase 3'te (hesap + sunucu).
+/// Ders geçmişi (en yeni en üstte). Cihazda saklanır: uygulama kapanınca da kalır (en çok 50 ders).
+/// Not: şimdilik yalnız bu cihazda; başka cihazla eşitleme gerçek hesapla gelecek (STATE 10).
 class LessonHistory extends Notifier<List<LessonVisit>> {
+  static const maxItems = 50;
+
   @override
-  List<LessonVisit> build() => const [];
+  List<LessonVisit> build() {
+    final raw = ref.watch(localStoreProvider).getJson(StoreKeys.history);
+    if (raw is! List) return const [];
+    return raw.map(LessonVisit.fromJson).whereType<LessonVisit>().toList();
+  }
+
+  void _save() => ref.read(localStoreProvider).setJson(StoreKeys.history, [for (final v in state) v.toJson()]);
 
   void visit({required String id, required String title, required int step, required int total, DateTime? now}) {
     LessonVisit? old;
@@ -41,10 +70,14 @@ class LessonHistory extends Notifier<List<LessonVisit>> {
       total: total,
       at: now ?? DateTime.now(),
     );
-    state = [v, ...state.where((x) => x.id != id)];
+    state = [v, ...state.where((x) => x.id != id)].take(maxItems).toList();
+    _save();
   }
 
-  void clear() => state = const [];
+  void clear() {
+    state = const [];
+    _save();
+  }
 }
 
 final historyProvider = NotifierProvider<LessonHistory, List<LessonVisit>>(LessonHistory.new);

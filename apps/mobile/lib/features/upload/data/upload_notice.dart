@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/storage/local_store.dart';
+
 /// Görsel yükleme uyarısı (STATE 4.6 / 6.4).
 ///
 /// KAYNAK: backend/app/core/notices.py (metinler orada da aynı). Phase 3'te bu metin sunucudan gelecek
@@ -92,15 +94,23 @@ UploadNotice uploadNotice(String tier, String language) {
   return byLang[language] ?? byLang['en']!;
 }
 
-/// Kullanıcı uyarıyı onayladı mı? Şimdilik yalnız uygulama açıkken hatırlanır.
-/// (Kalıcı saklama ve sunucuya "onaylandı" bilgisi Phase 3'te.)
+/// Kullanıcı uyarıyı onayladı mı? Cihazda saklanır; her yüklemede sunucuya da "onaylandı" gönderilir.
 class UploadAck extends Notifier<bool> {
+  /// Uyarı metni önemli ölçüde değişirse bu sürümü artır: herkes yeni metni yeniden onaylar.
+  static const noticeVersion = '${kUploadTier}_1';
+
   @override
-  bool build() => false;
+  bool build() => ref.watch(localStoreProvider).getString(StoreKeys.uploadAck) == noticeVersion;
 
-  void accept() => state = true;
+  void accept() {
+    state = true;
+    ref.read(localStoreProvider).setString(StoreKeys.uploadAck, noticeVersion);
+  }
 
-  void reset() => state = false;
+  void reset() {
+    state = false;
+    ref.read(localStoreProvider).remove(StoreKeys.uploadAck);
+  }
 }
 
 final uploadAckProvider = NotifierProvider<UploadAck, bool>(UploadAck.new);

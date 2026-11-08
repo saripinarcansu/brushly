@@ -5,14 +5,18 @@
 Sonra tarayıcıda http://127.0.0.1:8000/docs  (her uç noktayı oradan deneyebilirsin)
 AI'sız deneme (sahte AI):  $env:BRUSHLY_FAKE_AI="1"; uvicorn app.main:app --port 8000
 
-Uç noktalar:
-  GET  /health                       sunucu ayakta mı, hangi AI
-  GET  /notice?language=tr           yükleme uyarısı metni (app/core/notices.py)
-  POST /lessons                      görsel + seviye/teknik/dil + onay -> iş (job) kimliği
-  GET  /jobs/{job_id}                işin durumu: queued/analyzing/planning/guides/done/failed
-  GET  /lessons                      üretilen derslerin listesi (en yeni üstte)
-  GET  /lessons/{id}                 lesson.json (uygulamadaki örnek derslerle AYNI biçim)
-  GET  /lessons/{id}/files/{dosya}   katman görselleri (photo.jpg, lineart_main.png ...)
+Uç noktalar (🔑 = `Authorization: Bearer <anahtar>` gerekir; anahtar POST /auth/guest'ten):
+  GET    /health                       sunucu ayakta mı, hangi AI
+  GET    /notice?language=tr           yükleme uyarısı metni (app/core/notices.py)
+  POST   /auth/guest                   yeni misafir hesabı -> {"user_id", "token"}
+  GET    /me                        🔑 hesabım (kimlik + ders sayısı)
+  DELETE /me                        🔑 hesabımı ve ders listemi sil
+  POST   /lessons                   🔑 görsel + seviye/teknik/dil + onay -> iş (job) kimliği
+  GET    /jobs/{job_id}             🔑 işin durumu: queued/analyzing/planning/guides/done/failed (yalnız kendi işin)
+  GET    /lessons                   🔑 SENİN derslerin (en yeni üstte)
+  GET    /lessons/{id}              🔑 lesson.json (uygulamadaki örnek derslerle AYNI biçim; yalnız kendi derslerin)
+  GET    /lessons/{id}/files/{dosya}   katman görselleri (photo.jpg, ...). Anahtar istemez: ders kimliği tahmin
+                                       edilemez (görsel kimliğinin özeti). Yayında imzalı bağlantıya geçilecek.
 
 Güvenlik: yalnız bu bilgisayardan erişilir (127.0.0.1). Onaysız yükleme reddedilir. API anahtarı yalnız backend\\.env'de.
 """
@@ -21,13 +25,17 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from sqlalchemy import delete, func, select
+from sqlalchemy.orm import Session
 
+from app.accounts import bearer, create_guest, user_for_token
 from app.ai.schemas.plan import LEVEL_STEPS, TECHNIQUES
 from app.core.config import BACKEND_DIR, load_settings
 from app.core.notices import upload_allowed, upload_notice
+from app.db import User, UserLesson, init_db
 from app.lessons.pipeline import JobRunner, LessonRequest, Providers, UploadError, save_upload
 from app.lessons.store import LessonStore
 
@@ -49,22 +57,51 @@ def make_providers() -> tuple[Providers | None, str]:
     return Providers(analysis=gemini, plan=gemini), settings.ai_model
 
 
-def create_app(data_dir: Path | None = None, providers: Providers | None = None, ai_name: str | None = None) -> FastAPI:
+def create_app(data_dir: Path | None = None, providers: Providers | None = None, ai_name: str | None = None,
+               db_url: str | None = None) -> FastAPI:
     if providers is None and ai_name is None:
         providers, ai_name = make_providers()
-    store = LessonStore(data_dir or DEFAULT_DATA)
-    runner = JobRunner(providers, store)
+    root = Path(data_dir or DEFAULT_DATA)
+    store = LessonStore(root)
+    # Lab: tek dosyalık SQLite. Yayında: DATABASE_URL=postgresql+psycopg://... (aynı kod, STATE 10)
+    Session_ = init_db(db_url or os.getenv("DATABASE_URL") or f"sqlite:///{(root / 'brushly.db').as_posix()}")
+
+    def link_lesson(job) -> None:
+        """İş bitince dersi kullanıcının listesine ekler (zaten varsa dokunmaz)."""
+        if not job.user_id or not job.lesson_id:
+            return
+        with Session_() as db:
+            if db.get(User, job.user_id) is None:
+                return
+            exists = db.scalar(select(UserLesson).where(UserLesson.user_id == job.user_id,
+                                                        UserLesson.lesson_id == job.lesson_id))
+            if exists is None:
+                db.add(UserLesson(user_id=job.user_id, lesson_id=job.lesson_id, title=job.title))
+                db.commit()
+
+    runner = JobRunner(providers, store, on_done=link_lesson)
+
+    def get_db():
+        with Session_() as db:
+            yield db
+
+    def current_user(authorization: str | None = Header(None), db: Session = Depends(get_db)) -> User:
+        user = user_for_token(db, bearer(authorization))
+        if user is None:
+            raise HTTPException(401, detail={"code": "auth_required", "message": "Oturum bulunamadı. Uygulamayı yeniden aç."})
+        return user
 
     app = FastAPI(title="Brushly lab sunucusu", version="0.1")
     # Uygulama Chrome'da (flutter run -d chrome) rastgele bir yerel portta açılır: yalnız yerel adreslere izin.
     app.add_middleware(
         CORSMiddleware,
         allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:\d+)?",
-        allow_methods=["GET", "POST"],
+        allow_methods=["GET", "POST", "DELETE"],
         allow_headers=["*"],
     )
     app.state.runner = runner
     app.state.store = store
+    app.state.db_engine = Session_.kw["bind"]  # testler kapatabilsin (Windows'ta açık dosya silinemez)
 
     @app.get("/health")
     def health() -> dict:
@@ -74,6 +111,24 @@ def create_app(data_dir: Path | None = None, providers: Providers | None = None,
     def notice(language: str = "tr") -> dict:
         return upload_notice(TIER, language)
 
+    @app.post("/auth/guest", status_code=201)
+    def guest(db: Session = Depends(get_db)) -> dict:
+        user, token = create_guest(db)
+        return {"user_id": user.id, "token": token, "kind": user.kind}
+
+    @app.get("/me")
+    def me(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
+        n = db.scalar(select(func.count()).select_from(UserLesson).where(UserLesson.user_id == user.id))
+        return {"user_id": user.id, "kind": user.kind, "lessons": n, "created_at": user.created_at.isoformat()}
+
+    @app.delete("/me")
+    def delete_me(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
+        # Hesap + ders listesi silinir. Paylaşımlı ders içeriği (önbellek) şimdilik kalır — STATE 10 "yapılacak".
+        db.execute(delete(UserLesson).where(UserLesson.user_id == user.id))
+        db.delete(user)
+        db.commit()
+        return {"deleted": True}
+
     @app.post("/lessons", status_code=202)
     def create_lesson(
         image: UploadFile = File(..., description="Çizilecek referans görsel (JPEG/PNG/WEBP, en fazla 15 MB)"),
@@ -82,6 +137,7 @@ def create_app(data_dir: Path | None = None, providers: Providers | None = None,
         technique: str = Form("pencil"),
         language: str = Form("tr"),
         title: str | None = Form(None),
+        user: User = Depends(current_user),
     ) -> dict:
         if not upload_allowed(TIER, acknowledged):
             raise HTTPException(403, detail={"code": "ack_required", "notice": upload_notice(TIER, language)})
@@ -93,25 +149,36 @@ def create_app(data_dir: Path | None = None, providers: Providers | None = None,
             sha = save_upload(image.file.read(), store)
         except UploadError as exc:
             raise HTTPException(400, detail={"code": "bad_image", "message": str(exc)}) from exc
-        job = runner.submit(LessonRequest(sha, level, technique, language, title))
+        job = runner.submit(LessonRequest(sha, level, technique, language, title), user_id=user.id)
         return job.public()
 
     @app.get("/jobs/{job_id}")
-    def job_status(job_id: str) -> dict:
+    def job_status(job_id: str, user: User = Depends(current_user)) -> dict:
         job = runner.get(job_id)
-        if job is None:
+        if job is None or job.user_id != user.id:
             raise HTTPException(404, detail={"code": "no_job", "message": "Böyle bir iş yok (sunucu yeniden başlamış olabilir)."})
         return job.public()
 
     @app.get("/lessons")
-    def list_lessons() -> dict:
-        return {"lessons": store.list_lessons()}
+    def list_lessons(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
+        links = db.scalars(select(UserLesson).where(UserLesson.user_id == user.id)
+                           .order_by(UserLesson.created_at.desc(), UserLesson.id.desc())).all()
+        summaries = {s["id"]: s for s in store.list_lessons()}
+        out = []
+        for link in links:
+            s = summaries.get(link.lesson_id)
+            if s is not None:
+                out.append({**s, "title": link.title or s["title"], "created_at": link.created_at.isoformat()})
+        return {"lessons": out}
 
     @app.get("/lessons/{lesson_id}")
-    def get_lesson(lesson_id: str) -> dict:
-        lesson = store.read_lesson(lesson_id)
+    def get_lesson(lesson_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
+        link = db.scalar(select(UserLesson).where(UserLesson.user_id == user.id, UserLesson.lesson_id == lesson_id))
+        lesson = store.read_lesson(lesson_id) if link is not None else None
         if lesson is None:
             raise HTTPException(404, detail={"code": "no_lesson", "message": "Ders bulunamadı."})
+        if link.title:
+            lesson["title"] = link.title
         return lesson
 
     @app.get("/lessons/{lesson_id}/files/{name}")

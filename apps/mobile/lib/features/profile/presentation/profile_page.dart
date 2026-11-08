@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/api/api.dart';
+import '../../../core/storage/local_store.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/glass.dart';
@@ -8,6 +10,8 @@ import '../../../core/widgets/tab_bar.dart';
 import '../../../core/widgets/tab_page.dart';
 import '../../history/data/history.dart';
 import '../../library/data/catalog.dart';
+import '../../upload/data/lesson_api.dart';
+import '../../upload/data/upload_notice.dart';
 import '../data/profile_settings.dart';
 
 /// Profil: kullanıcı kartı + ders tercihleri (seviye, teknik) + malzemeler (yakında) + uygulama bilgisi.
@@ -88,12 +92,58 @@ class ProfilePage extends ConsumerWidget {
           ]),
         ),
         const SizedBox(height: 12),
+        _Section(
+          title: 'Hesabın',
+          note: 'Misafir hesabı: ad, e-posta ya da yaş istenmez. Derslerin ve geçmişin bu cihaza bağlı.',
+          child: TextButton.icon(
+            onPressed: () => _confirmDelete(context, ref),
+            icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFF8A2E25)),
+            label: const Text('Hesabımı ve verilerimi sil', style: TextStyle(color: Color(0xFF8A2E25), fontWeight: FontWeight.w600)),
+          ),
+        ),
+        const SizedBox(height: 12),
         Center(
-          child: Text('Brushly 0.1 · Deneme sürümü · Tercihler şimdilik bu oturumda saklanır',
+          child: Text('Brushly 0.1 · Deneme sürümü · Veriler bu cihazda saklanır',
               textAlign: TextAlign.center, style: BrushlyTheme.mono(size: 10, color: BrushlyColors.ivory, spacing: .6)),
         ),
       ]),
     );
+  }
+}
+
+/// Hesabı sil: sunucudaki misafir hesabı + ders listesi, cihazdaki geçmiş, tercihler ve onay silinir.
+Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Hesabın silinsin mi?'),
+      content: const Text('Derslerin listesi, geçmişin ve tercihlerin silinir. Bu geri alınamaz.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
+        TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Sil')),
+      ],
+    ),
+  );
+  if (ok != true) return;
+  String message = 'Hesabın ve verilerin silindi.';
+  try {
+    await ref.read(dioProvider).delete<void>('/me');
+  } catch (e) {
+    message = 'Cihazdaki veriler silindi, ama sunucuya ulaşılamadı: ${apiErrorMessage(e)}';
+  }
+  final store = ref.read(localStoreProvider);
+  for (final k in [StoreKeys.guestToken, StoreKeys.history, StoreKeys.profile, StoreKeys.uploadAck]) {
+    await store.remove(k);
+  }
+  ref.invalidate(authTokenProvider);
+  ref.invalidate(historyProvider);
+  ref.invalidate(profileProvider);
+  ref.invalidate(uploadAckProvider);
+  ref.invalidate(serverLessonsProvider);
+  if (context.mounted) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message), behavior: SnackBarBehavior.floating));
   }
 }
 

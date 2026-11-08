@@ -182,6 +182,8 @@ def build_lesson(
 @dataclass
 class Job:
     id: str
+    user_id: str | None = None  # işi başlatan kullanıcı (yalnız o görebilir)
+    title: str | None = None    # kullanıcının verdiği ders adı (kendi listesinde görünür)
     status: str = "queued"
     lesson_id: str | None = None
     error: str | None = None
@@ -196,9 +198,11 @@ class JobRunner:
     """GEÇİCİ: işler bellekte tutulur ve tek tek çalışır (ücretsiz AI dakika limiti için yeterli).
     Phase 4'te veritabanındaki `jobs` tablosu ve ayrı bir işçi süreci gelecek (STATE 2)."""
 
-    def __init__(self, providers: Providers | None, store: LessonStore):
+    def __init__(self, providers: Providers | None, store: LessonStore,
+                 on_done: Callable[[Job], None] | None = None):
         self.providers = providers
         self.store = store
+        self.on_done = on_done or (lambda _job: None)  # ör. dersi kullanıcının listesine ekle (veritabanı)
         self.jobs: dict[str, Job] = {}
         self._lock = threading.Lock()
         self._pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="lesson")
@@ -207,14 +211,16 @@ class JobRunner:
         with self._lock:
             return self.jobs.get(job_id)
 
-    def submit(self, req: LessonRequest) -> Job:
-        job = Job(id=uuid.uuid4().hex[:12])
+    def submit(self, req: LessonRequest, user_id: str | None = None) -> Job:
+        job = Job(id=uuid.uuid4().hex[:12], user_id=user_id, title=(req.title or "").strip()[:40] or None)
         lid = lesson_id_for(req.image_sha, req.level, req.technique, req.language)
         if self.store.has_lesson(lid):  # önbellek: hemen hazır
             job.status, job.lesson_id = "done", lid
         with self._lock:
             self.jobs[job.id] = job
-        if job.status != "done":
+        if job.status == "done":
+            self.on_done(job)
+        else:
             self._pool.submit(self._run, job, req)
         return job
 
@@ -230,6 +236,7 @@ class JobRunner:
             lid = build_lesson(req, providers=self.providers, store=self.store,
                                progress=lambda s: self._set(job, status=s))
             self._set(job, status="done", lesson_id=lid)
+            self.on_done(job)
         except AIError as exc:
             self._set(job, status="failed", error=AI_ERROR_TR.get(exc.kind, "AI hatası. Biraz sonra tekrar dene."))
         except RuntimeError as exc:

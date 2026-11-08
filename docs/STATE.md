@@ -1,4 +1,4 @@
-# BRUSHLY — PROJE DURUMU (STATE) · v2026-11-08g
+# BRUSHLY — PROJE DURUMU (STATE) · v2026-11-08h
 
 > Bu dosya projenin TEK doğruluk kaynağıdır. Yeni bir Claude sohbetine/hesabına bunu verirsen kaldığımız yerden devam edebilir.
 > Güncellerken dosyanın TAMAMI değiştirilir ("sonuna ekle" yöntemi kullanılmaz). Konum: `docs\STATE.md`.
@@ -55,8 +55,8 @@ Kullanıcı yalnız "nereye" değil "**neyle ve nasıl**" çizeceğini de öğre
 ## 2. MİMARİ KARARLAR (Phase 0 — onaylı)
 
 - **Mobil:** Flutter (Riverpod, go_router, dio, freezed).
-- **Backend:** FastAPI, SQLAlchemy 2 + Alembic, PostgreSQL (JSONB), S3 uyumlu depolama (MinIO), OpenCV / NumPy / Pillow.
-- **Kimlik:** Firebase Auth (misafir-önce).
+- **Backend:** FastAPI, SQLAlchemy 2 + Alembic, PostgreSQL (**lab'da SQLite — kullanıcı onayı 2026-11-08; aynı SQLAlchemy kodu, yalnız iki veritabanında da olan özellikler; JSONB yerine genel JSON; geçiş = `DATABASE_URL` + Alembic**), S3 uyumlu depolama (MinIO), OpenCV / NumPy / Pillow.
+- **Kimlik:** ~~Firebase Auth~~ → **KARAR DEĞİŞTİ (kullanıcı onayı 2026-11-08):** şimdilik KENDİ misafir hesabımız (sunucuda; ad/e-posta/yaş tutulmaz; Google bağımlılığı ve Firebase kurulumu yok; çocuk verisi açısından daha az dış hizmet). Gerçek giriş (e-posta/Google/Apple) gerekince Firebase ya da başka yol o zaman seçilir; misafir hesabı ona bağlanır.
 - **Yapı:** modüler monolit; uzun işler için `jobs` tablosu.
 - **AI katmanı:** `AIProvider` soyutlaması (`providers/base.py`; Gemini, Fake, FakePlan). Sağlayıcı değiştirmek = yeni sağlayıcı dosyası; uygulamanın geri kalanı değişmez. SDK: `google-genai`, structured output (Pydantic), `box_2d [ymin,xmin,ymax,xmax]` 0–1000 → kodda `[x0,y0,x1,y1]` 0–1.
 - **İlke: "LLM önerir, CV doğrular / inceltir, KOD geometriyi üretir."**
@@ -276,7 +276,7 @@ Tüm ekranlarda `object-fit: cover` tam ekran arka plan; Flutter'da `Image.asset
 ---
 
 ## 7. SIRADAKİ ADIMLAR (öneri sırası)
-1. **Hesap + kalıcı kayıt** (misafir girişi, Geçmiş/tercihlerin kaybolmaması; Phase 4 veritabanına geçişin başı). Uygulama-sunucu bağlantısı ve telefon testi YAPILDI. Sonra Phase 2 kalanları (aşağıda 2.); öğreticilik 3. turu (Bölüm 4.7 kalanlar) araya serpiştirilir — sonuç doğrudan uygulamada (`export_demo_lesson` → `flutter run -d chrome`) görülür.
+1. Hesap + kalıcı kayıt YAPILDI (Bölüm 11). Sıradaki büyük adım için kullanıcıyla konuş: Yardım AI / "Çizimimi kontrol et" (Phase 9–10) ya da internete açık sunucu (kapalı test için). Sonra Phase 2 kalanları (aşağıda 2.); öğreticilik 3. turu (Bölüm 4.7 kalanlar) araya serpiştirilir — sonuç doğrudan uygulamada (`export_demo_lesson` → `flutter run -d chrome`) görülür.
 2. Phase 2 kalanları: Yardım AI / "Çizimimi kontrol et" yer tutucuları (şimdilik "yakında" bildirimi), kalıcı saklama kararı (geçmiş/tercihler; yerel paket mi, Phase 3 sunucusu mu), `material_ui` geçişi (Bölüm 9). (Yükleme uyarısı ve sekmeler yapıldı.)
 3. Phase 3+4: FastAPI + PostgreSQL; `LessonRepository` sunucudan okuyacak (arayüz aynı).
 4. Phase 6'dan önce: Bölüm 2.1 (yaş + sağlayıcı + hukuk). Gerçek telefon testi: Samsung A24 (USB hata ayıklama kurulumu o zaman).
@@ -318,6 +318,14 @@ Tüm ekranlarda `object-fit: cover` tam ekran arka plan; Flutter'da `Image.asset
 - **Düzeltmeler (2026-11-08c):** ders adı verilmezse ana nesnenin Türkçe adı (`default_title`: "left/right ..." atılır, `localize_label`; sözlükte yoksa konu türü — "sneaker" sözlükte yok → "Nesne"; `labels.py` sözlüğü genişletilecek / kalıcı çözüm Stage 1 `label_tr`). Uygulama görseli küçültmeden gönderir (aynı görsel = aynı kimlik = önbellek). Kalem notları bastırma sözünü tekrarlamaz.
 - **İlk gerçek deneme (2026-11-08):** 025 ayakkabı, gerçek Gemini → `done`, 8 adım. Not: `/docs` deneme sayfası dosya alanını yazı kutusu gösterebiliyor (OpenAPI 3.1) → denemeler PowerShell'de `curl.exe -F "image=@dosya"` ile. PowerShell 5.1 Türkçe harfleri bozuk GÖSTERİR (veri doğru).
 - **Uygulama bağlantısı (2026-11-08):** `lib/core/api/api.dart` (`kApiBase` = `--dart-define=BRUSHLY_API`, varsayılan `http://127.0.0.1:8000`; `dioProvider`; `apiErrorMessage` sade Türkçe), `lib/features/upload/data/lesson_api.dart` (`LessonApi.createLesson/job/lessons`, `serverLessonsProvider`), Yükleme ekranı: `image_picker` ile kamera/galeri → önizleme + isteğe bağlı ders adı + Profil'deki seviye/teknik → "Dersimi hazırla" → `/create/:jobId` (`create_page.dart`: 1.5 sn'de bir iş durumu; 3 aşama; bitince `/lesson/<id>`; hata → "Tekrar dene"). `LessonRepository`: `u_` ile başlayan dersler sunucudan (`GET /lessons/<id>`), görseller `LessonImage` (http → Image.network, değilse asset). Kütüphane'de "SENİN DERSLERİN" bölümü (sunucu kapalıysa sade not) + "ÖRNEK DERSLER". `trUpper()` (Türkçe büyük harf: MİMARİ). Testlerde sunucu yok: `serverLessonsProvider` boş liste ile override edilir.
+
+---
+
+## 11. HESAP + KALICI KAYIT (2026-11-08h)
+- **Sunucu:** `app/db/__init__.py` (SQLAlchemy 2.1.8: `User` [id, kind=guest, token_hash (SHA-256; anahtarın kendisi saklanmaz), created_at, last_seen_at], `UserLesson` [user_id, lesson_id, title, created_at; (user, lesson) tekil]; `init_db(url)` = `create_all`; SQLite'ta yabancı anahtar açık). Varsayılan `sqlite:///backend/outputs/server_data/brushly.db`; `DATABASE_URL` ile PostgreSQL. `app/accounts.py` (`create_guest`, `user_for_token`, `bearer`).
+- **Uç noktalar:** `POST /auth/guest` → {user_id, token}; `GET /me`; `DELETE /me` (hesap + ders listesi). `POST /lessons`, `GET /jobs/{id}`, `GET /lessons`, `GET /lessons/{id}` artık `Authorization: Bearer` ister ve YALNIZ kullanıcının kendi işleri/dersleri. Ders İÇERİĞİ paylaşımlı önbellek (aynı görsel = aynı ders, AI yok); sahiplik ve kullanıcının verdiği ad `UserLesson`'da (her kullanıcı kendi adını görür). Katman dosyaları (`/files/`) anahtarsız (ders kimliği tahmin edilemez); yayında imzalı bağlantı. Eski (sahipsiz) lab dersleri listede görünmez; aynı görsel yeniden yüklenince önbellekten anında bağlanır.
+- **Uygulama:** `shared_preferences` (`flutter pub add`), `lib/core/storage/local_store.dart` (`LocalStore`: testte bellek, uygulamada `PrefsLocalStore`; `StoreKeys`), `main.dart` başlangıçta yükler. `authTokenProvider` (cihazda yoksa `POST /auth/guest`), `dioProvider` her isteğe anahtar ekler; 401 → anahtar yenilenir, istek bir kez tekrar (görsel yükleme hariç). Geçmiş (en çok 50), Profil tercihleri ve yükleme onayı (`noticeVersion = free_lab_1`; metin değişince yeniden onay) cihazda kalıcı. Profil → "Hesabımı ve verilerimi sil".
+- **Yapılacak:** Alembic (PostgreSQL geçişinde); hesap silinince yalnız o kullanıcıya ait ders içeriği/yüklenen görselin de silinmesi (KVKK); anahtar için güvenli depolama (`flutter_secure_storage`); geçmişin sunucuya eşitlenmesi (çoklu cihaz, gerçek hesapla); `jobs` tablosu.
 
 ---
 
