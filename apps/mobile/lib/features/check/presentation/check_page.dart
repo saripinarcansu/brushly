@@ -259,7 +259,8 @@ class _SourceButton extends StatelessWidget {
 const _criterionTr = {'proportion': 'Oran ve yerleşim', 'edges': 'Kenarlar ve çizgi', 'values': 'Işık ve gölge'};
 const _criterionIcon = {'proportion': Icons.straighten_rounded, 'edges': Icons.gesture_rounded, 'values': Icons.contrast_rounded};
 const _ratingTr = {'good': 'İyi', 'developing': 'Gelişiyor', 'work_on': 'Üzerinde çalış'};
-const _ratingColor = {'good': BrushlyColors.pine, 'developing': BrushlyColors.amber, 'work_on': Color(0xFFC0654A)};
+// Açık cam zeminde okunabilsin diye koyu tonlar (sarı yazı açık zeminde kayboluyordu, kullanıcı ekranı 2026-11-25).
+const _ratingColor = {'good': BrushlyColors.pine, 'developing': Color(0xFF8A5A00), 'work_on': Color(0xFFA04A32)};
 
 class _ResultView extends StatelessWidget {
   const _ResultView({required this.response, required this.onRetry});
