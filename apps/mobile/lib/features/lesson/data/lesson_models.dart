@@ -106,6 +106,7 @@ class StepOverlay {
     required this.dimOutside,
     required this.toneStrip,
     required this.proximityGlow,
+    this.sequence = const [],
   });
 
   final int stepIndex;
@@ -114,6 +115,7 @@ class StepOverlay {
   final List<GuideChip> chips;
   final List<double>? dimOutside;
   final bool toneStrip, proximityGlow;
+  final List<DrawStage> sequence; // "Nasıl çizilir?" sırası; eski derslerde boş
 
   factory StepOverlay.fromJson(Map<String, dynamic> j) => StepOverlay(
         stepIndex: (j['step_index'] as num).toInt(),
@@ -123,6 +125,20 @@ class StepOverlay {
         dimOutside: _nums(j['dim_outside']),
         toneStrip: j['tone_strip'] as bool? ?? false,
         proximityGlow: j['proximity_glow'] as bool? ?? false,
+        sequence: ((j['sequence'] as List?) ?? const []).map((e) => DrawStage.fromJson(e as Map<String, dynamic>)).toList(),
+      );
+}
+
+/// "Nasıl çizilir?" aşaması (backend app/ai/overlay/sequence.py): bu aşamada sırayla çizilen ögeler + kısa not.
+class DrawStage {
+  const DrawStage({required this.items, required this.text});
+
+  final List<int> items; // StepOverlay.items içindeki sıra numaraları
+  final String text;
+
+  factory DrawStage.fromJson(Map<String, dynamic> j) => DrawStage(
+        items: ((j['items'] as List?) ?? const []).map((e) => (e as num).toInt()).toList(),
+        text: j['text'] as String? ?? '',
       );
 }
 

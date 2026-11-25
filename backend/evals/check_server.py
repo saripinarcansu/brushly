@@ -93,6 +93,8 @@ def main() -> int:
         ok(lesson.get("title") == "Test Topu", f"başlık: {lesson.get('title')}")
         ok(len(lesson.get("plan", {}).get("steps", [])) == len(lesson.get("overlay", {}).get("steps", [])) > 0, "plan/rehber adım sayısı")
         ok(lesson.get("tools", {}).get("materials", [""])[0].startswith("Kurşun kalemler"), "kalem önerisi yok")
+        ok(all("sequence" in st for st in lesson.get("overlay", {}).get("steps", [])) and
+           any(st["sequence"] for st in lesson["overlay"]["steps"]), "\"Nasıl çizilir?\" sırası (sequence) yok")
         for name in lesson.get("layers", {}).values():
             fr = c.get(f"/lessons/{lid}/files/{name}")
             ok(fr.status_code == 200 and len(fr.content) > 500, f"katman dosyası: {name}")

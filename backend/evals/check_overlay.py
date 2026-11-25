@@ -14,6 +14,7 @@ import numpy as np
 from app.ai.overlay import build_overlays
 from app.ai.overlay.builder import _chip_rect, _in_frame, _overlap, contour_targets
 from app.ai.overlay.labels import localize_label
+from app.ai.overlay.sequence import MAX_STAGES, add_sequences
 from app.ai.schemas.overlay import OverlayPack
 from app.ai.schemas.plan import DEFAULT_LAYER, Plan, Step
 
@@ -107,6 +108,16 @@ def main() -> int:
                     print("HATA belirlenimsiz:", tag); fails += 1
                 if len(pack.steps) != len(plan.steps):
                     print("HATA adım sayısı:", tag); fails += 1
+                seqs = add_sequences(pack.model_dump(), pack, an)["steps"]  # "Nasıl çizilir?" sırası (2026-11-25)
+                for so, sd in zip(pack.steps, seqs):
+                    seq = sd["sequence"]
+                    used = sorted(i for st in seq for i in st["items"])
+                    if so.step_type not in ("setup", "color") and so.items and used != list(range(len(so.items))):
+                        print("HATA sıra her ögeyi bir kez içermeli:", tag, so.step_type, used); fails += 1
+                    if len(seq) > MAX_STAGES or any(not st["text"].strip() for st in seq):
+                        print("HATA sıra aşaması:", tag, so.step_type); fails += 1
+                    if so.step_type in ("setup", "color") and seq:
+                        print("HATA bu adımda sıra olmamalı:", tag, so.step_type); fails += 1
                 for so in pack.steps:
                     n_items += len(so.items)
                     for it in so.items:
@@ -247,6 +258,23 @@ def main() -> int:
     TWO = NS(image_type="object", composition=NS(focal_point=(0.5, 0.5)), lighting=NS(direction="front"), perspective=NS(),
              objects=[obj(1, "primary", "cup", [.05, .3, .4, .7], .9), obj(2, "primary", "jug", [.55, .2, .95, .8], .9)])
     assert set(contour_targets(make_plan("tr", ["contour"], [["obj_1", "obj_2"]]), TWO)) == {"obj_1", "obj_2"}  # ayrık: ikisi de
+
+    # "Nasıl çizilir?": kütlede büyükten küçüğe, tonda en koyular en son, perspektifte önce göz hizası
+    p = build_overlays(make_plan("tr", ["block_in"], [["obj_2", "obj_3", "obj_4"]]), CAT2)
+    seq = add_sequences(p.model_dump(), p, CAT2)["steps"][0]["sequence"]
+    its = p.steps[0].items
+    areas = [max((its[i].bbox[2] - its[i].bbox[0]) * (its[i].bbox[3] - its[i].bbox[1]) for i in st["items"] if its[i].bbox)
+             for st in seq]
+    assert areas == sorted(areas, reverse=True) and seq[0]["text"].startswith("Önce"), (areas, seq)
+    p = build_overlays(make_plan("tr", ["value"], [["obj_1"]]), CAT)
+    seq = add_sequences(p.model_dump(), p, CAT)["steps"][0]["sequence"]
+    assert seq[0]["text"].startswith("Işığın") and seq[-1]["items"] == [] and "koyu" in seq[-1]["text"], seq
+    persp = {"vp": [0.47, 0.63], "rays": [[0, 0], [1, 0], [0, 1], [1, 1]]}
+    p = build_overlays(make_plan("tr", ["structure"], [["obj_1"]]), STREET, None, persp)
+    seq = add_sequences(p.model_dump(), p, STREET)["steps"][0]["sequence"]
+    assert [st["text"].split()[0] for st in seq] == ["Göz", "Kaçış", "Kaçış"], seq
+    p = build_overlays(make_plan("en", ["contour"], [["obj_1"]]), CAT2, {"obj_1": ring})
+    assert add_sequences(p.model_dump(), p, CAT2)["steps"][0]["sequence"][0]["text"].startswith("Trace")
 
     fails += check_contour_cv()
     print(f"{n_items} rehber ögesi üretildi, hata: {fails}")

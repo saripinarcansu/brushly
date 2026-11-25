@@ -17,6 +17,7 @@ from PIL import Image
 
 from app.ai.overlay import build_overlays
 from app.ai.overlay.builder import contour_targets, focus_box, needs_perspective
+from app.ai.overlay.sequence import add_sequences
 from app.ai.tools.pencil import pencil_tools, tone_stats
 from app.vision.contour import subject_mask, trace_objects
 from app.vision.focus import focus_layer
@@ -86,7 +87,7 @@ def assemble_lesson(
         "image": {"width": w, "height": h},
         "layers": dict(LAYER_FILES),
         "plan": json.loads(plan.model_dump_json()),
-        "overlay": json.loads(pack.model_dump_json()),
+        "overlay": add_sequences(json.loads(pack.model_dump_json()), pack, analysis),  # + "Nasıl çizilir?" sırası
         "tools": json.loads(tools.model_dump_json()),
         # "Çizimimi kontrol et" için: referanstaki ana öznenin kutusu + kısa İngilizce özet (analizden)
         "subject": {"box": fb, "summary": str(getattr(analysis, "subject_summary", "") or "")[:200],

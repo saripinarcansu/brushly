@@ -13,6 +13,7 @@ import '../../data/lesson_models.dart';
 /// - [glowAt]: parmak/imleç konumu; yakınındaki çizgiler sarı parlar.
 /// - [faint]: önceki adımların çizgileri (soluk, ışıltısız) — birikimli çizim.
 /// - [onLight]: beyaz zeminli katman (Çizgi / Boş): fildişi üst çizgi görünmez, kehribar sarısı kullanılır.
+/// - [pen]: "Nasıl çizilir?" oynatılırken çizginin ucunda kalem ucu (sarı nokta) gezinir.
 class GuidePainter extends CustomPainter {
   GuidePainter({
     required this.items,
@@ -21,6 +22,7 @@ class GuidePainter extends CustomPainter {
     this.glowAt,
     this.faint = false,
     this.onLight = false,
+    this.pen = false,
   });
 
   final List<GuideItem> items;
@@ -29,6 +31,7 @@ class GuidePainter extends CustomPainter {
   final Offset? glowAt;
   final bool faint;
   final bool onLight;
+  final bool pen;
 
   static const _under = BrushlyGuide.underStroke;
   Color get _over => onLight ? BrushlyColors.amber : BrushlyGuide.overStroke;
@@ -121,6 +124,18 @@ class GuidePainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.round
         ..color = _over.withValues(alpha: alpha),
     );
+    if (pen && progress > 0 && progress < 1) _penTip(c, path);
+  }
+
+  /// Kalem ucu: yolun şu an çizilen noktasında küçük, ışıldayan sarı nokta.
+  void _penTip(Canvas c, Path path) {
+    for (final m in path.computeMetrics()) {
+      final t = m.getTangentForOffset(m.length * progress.clamp(0.0, 1.0));
+      if (t == null) continue;
+      c.drawCircle(t.position, 9, Paint()..color = BrushlyGuide.glowOuter.withValues(alpha: .55)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
+      c.drawCircle(t.position, 4.5, Paint()..color = BrushlyColors.sun);
+      c.drawCircle(t.position, 4.5, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.2..color = BrushlyColors.ink);
+    }
   }
 
   /// Yolun ilk [t] oranını döndürür (çizilme animasyonu).
@@ -342,7 +357,8 @@ class GuidePainter extends CustomPainter {
       old.sheen != sheen ||
       old.glowAt != glowAt ||
       old.faint != faint ||
-      old.onLight != onLight;
+      old.onLight != onLight ||
+      old.pen != pen;
 }
 
 /// Karartma: odak bölgesi dışını hafifçe karartır (dim_outside).

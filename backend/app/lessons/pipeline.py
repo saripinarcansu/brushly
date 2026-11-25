@@ -32,7 +32,7 @@ from app.lessons.assemble import assemble_lesson
 from app.lessons.store import LessonStore
 from app.vision.preprocess import load_image
 
-PIPELINE_VERSION = "6"  # 2: parça/bütün + nesne ekseni; 3: komşu nesne dışlama, "buradan başla" yok; 4: Türkçe etiket sözlüğü; 5: çakışan komşuda kontur yok (2026-11-08); 6: lesson.json "subject" (2026-11-12).  # ders üretimi değişirse artır: eski önbellekli dersler yeniden üretilir
+PIPELINE_VERSION = "7"  # 7: "Nasıl çizilir?" sırası (2026-11-25); 2: parça/bütün + nesne ekseni; 3: komşu nesne dışlama, "buradan başla" yok; 4: Türkçe etiket sözlüğü; 5: çakışan komşuda kontur yok (2026-11-08); 6: lesson.json "subject" (2026-11-12).  # ders üretimi değişirse artır: eski önbellekli dersler yeniden üretilir
 UPLOAD_MAX_SIDE = 2048
 MAX_UPLOAD_BYTES = 15 * 1024 * 1024
 

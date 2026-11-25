@@ -1,4 +1,4 @@
-# BRUSHLY — PROJE DURUMU (STATE) · v2026-11-25c
+# BRUSHLY — PROJE DURUMU (STATE) · v2026-11-25d
 
 > Bu dosya projenin TEK doğruluk kaynağıdır. Yeni bir Claude sohbetine/hesabına bunu verirsen kaldığımız yerden devam edebilir.
 > Güncellerken dosyanın TAMAMI değiştirilir ("sonuna ekle" yöntemi kullanılmaz). Konum: `docs\STATE.md`.
@@ -184,12 +184,16 @@ Kullanıcı geri bildirimi: rehberler "nereye bakacağını" gösteriyor ama "na
 - Perspektif rehberi (yukarıda 4.4 structure). 018 sokakta doğru tek kaçış noktalı yelpaze.
 - Beyaz zeminde kontrast: Çizgi ve Boş katmanlarında rehberin üst çizgisi fildişi yerine KEHRİBAR (`onLight`; Flutter `GuidePainter` + önizleme).
 - Uygulama: dar ekranda ve son adımda "Yardım" yalnız ✨ simgesi.
+**3. tur — "Nasıl çizilir?" oynatıcısı (2026-11-25, kullanıcı seçti):**
+- Backend `app/ai/overlay/sequence.py` (KOD, AI yok): her adımın rehber ögeleri en çok 4 AŞAMAYA bölünür + kısa Türkçe/İngilizce "nasıl" notu. Kurallar: büyükten küçüğe · önce yerleşim/eksen sonra şekil · çok hafif başla · dış hat tek akıcı çizgi · ton: önce ışık, sonra gölge tarafı, en koyular en son (ögesiz, yalnız not aşaması). Oran (sahne: ızgara → odak → ufuk; özne: ana form elipsi → orta eksen), kütle (şekiller alan sırasıyla büyükten küçüğe), yapı (perspektif: göz hizası → kaçış noktası → kaçış çizgileri; yüz: dikey eksen → yatay yardımcı → baş/gövde elipsleri; parçalar: ortak eksen → hiza → kutular; nesneler: her nesnenin ekseni), kontur (her dış hat ayrı aşama), ayrıntı/doku (bölgeler büyükten küçüğe), son (oran → kenar → ton). setup/color: sıra yok.
+- `lesson.json` → `overlay.steps[].sequence = [{items: [öge sırası], text}]`; `assemble_lesson` ekler (`add_sequences`), **OverlayPack şeması DEĞİŞMEDİ** (golden parmak izi etkilenmez). `PIPELINE_VERSION` 7 (sunucu dersleri AI çağrılmadan yeniden çizilir). Örnek dersler yeniden aktarılmalı.
+- Uygulama: `DrawStage` modeli (`StepOverlay.sequence`, eski derslerde boş → düğme yok). `GuideStage`: sahnenin sağ üstünde sarı "▶ Nasıl çizilir?" → aşamalar sırayla: biten aşama tam, şimdiki aşama çiziliyor (kontur 3.2 sn, diğerleri 1.5 sn) ve çizginin ucunda **kalem ucu** (sarı nokta, `GuidePainter.pen`), sonrakiler gizli; aşamanın başladığı yerde numara rozeti (şimdiki sarı); altta koyu cam not şeridi "2/3 …" (okuma payı nota göre 2.2–4.5 sn); oynarken etiketler gizli. "■ Durdur", bitince "↻ Tekrar izle"; adım değişince durur. Hareketi azalt açıkken çizgiler anında, notlar yine sırayla. Test: `test/howto_test.dart`, `check_overlay` (her öge tam bir kez, ≤4 aşama, kütle büyükten küçüğe, ton en koyular en son, perspektif sırası), `check_server` (lesson.json'da sequence).
 **Kalanlar (öncelik sırasıyla):**
 1. Kontur adımı çok nesneli sahnede tek meyve seçiyor (024); grup konturu ya da kâse.
 2. `value_map.py`'yi önizlemeye ve demo derse bağla (şimdilik basit 5 ton); 018'de ışık "yukarıdan" oku.
 3. Bilinen analiz hatası: 024 "plums" kutusu karenin %78'i (güven 0.9) — golden set'te izleniyor.
 4. Sahnelerde kontur adımı hâlâ yalnız "dış hattı bu bölgede çiz" kutusu (018); mimaride kontur yerine "ana kenarlar" (kaçış çizgisine oturan bina hatları) daha öğretici olabilir.
-5. Genel: kullanıcı "nasıl çizeceğini" daha çok görmek istiyor (ör. adım içi mini animasyon/çizim sırası) — ileride.
+5. ~~Adım içi çizim sırası~~ → 3. turda yapıldı (kullanıcı geri bildirimine göre geliştirilecek: süreler, metinler, çocuk dili).
 Her değişiklikten sonra `golden` FARK gösterir → önizlemede kontrol → `--update`.
 
 ### 4.8 Diğer notlar

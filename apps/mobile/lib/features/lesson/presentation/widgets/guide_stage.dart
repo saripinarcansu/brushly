@@ -11,6 +11,8 @@ import 'guide_layer.dart';
 import 'guide_painter.dart';
 
 /// Sahne: katman görseli + önceki adımların soluk çizgileri + bu adımın canlı rehberi + etiketler.
+/// "Nasıl çizilir?" (öğreticilik 3. tur): ▶ düğmesi adımın çizgilerini aşama aşama, numaralı ve yavaşça çizer;
+/// her aşamada kısa bir not görünür (sıra backend'den gelir: StepOverlay.sequence).
 class GuideStage extends StatefulWidget {
   const GuideStage({
     super.key,
@@ -47,10 +49,95 @@ class _GuideStageState extends State<GuideStage> with TickerProviderStateMixin {
   );
   Offset? _glowAt;
 
+  // ---- "Nasıl çizilir?" oynatıcısı
+  AnimationController? _play;
+  List<double> _drawSecs = const []; // her aşamanın çizim süresi
+  List<double> _stageEnds = const []; // her aşamanın bittiği an (saniye; çizim + okuma payı)
+  bool _playing = false;
+  bool _played = false; // bu adımda en az bir kez izlendi -> düğme "Tekrar izle"
+
+  List<DrawStage> get _seq => widget.lesson.overlays[widget.stepIndex].sequence;
+
+  double _drawFor(DrawStage st, List<GuideItem> items) {
+    if (st.items.isEmpty) return 0; // yalnız not (ör. "en koyuları en son koyulaştır")
+    final trace = st.items.any((i) => i < items.length && items[i].kind == 'contour_trace');
+    return trace ? 3.2 : 1.5; // dış hat yavaş çizilir: kalem ucu izlenebilsin
+  }
+
+  // Notu okumaya yetecek süre (uzun not -> daha uzun; çocuklar da okuyabilsin).
+  double _holdFor(DrawStage st) => (st.text.length * .05).clamp(2.2, 4.5).toDouble();
+
+  void _startPlay() {
+    final items = widget.lesson.overlays[widget.stepIndex].items;
+    final draws = [for (final st in _seq) _drawFor(st, items)];
+    final ends = <double>[];
+    var t = 0.0;
+    for (var i = 0; i < _seq.length; i++) {
+      t += draws[i] + _holdFor(_seq[i]);
+      ends.add(t);
+    }
+    _play?.dispose();
+    _play = AnimationController(vsync: this, duration: Duration(milliseconds: (t * 1000).round()))
+      ..addStatusListener((status) {
+        if (status == AnimationStatus.completed && mounted) setState(() => _playing = false);
+      })
+      ..forward();
+    setState(() {
+      _drawSecs = draws;
+      _stageEnds = ends;
+      _playing = true;
+      _played = true;
+    });
+  }
+
+  void _stopPlay() {
+    _play?.stop();
+    setState(() => _playing = false);
+  }
+
+  /// Şu anki aşama ve o aşamanın çizim ilerlemesi (0..1).
+  (int, double) _playState() {
+    final c = _play;
+    if (c == null || _stageEnds.isEmpty) return (0, 1.0);
+    final now = c.value * _stageEnds.last;
+    for (var i = 0; i < _stageEnds.length; i++) {
+      if (now <= _stageEnds[i] || i == _stageEnds.length - 1) {
+        final start = i == 0 ? 0.0 : _stageEnds[i - 1];
+        final d = _drawSecs[i];
+        return (i, d <= 0 ? 1.0 : ((now - start) / d).clamp(0.0, 1.0).toDouble());
+      }
+    }
+    return (0, 1.0);
+  }
+
+  /// Aşama numarasının konacağı yer: aşamanın ilk ögesinin başlangıç noktası (0..1).
+  List<double>? _anchor(DrawStage st, List<GuideItem> items) {
+    for (final i in st.items) {
+      if (i < 0 || i >= items.length) continue;
+      final it = items[i];
+      final pts = it.points;
+      if (pts != null && pts.isNotEmpty) return pts.first;
+      if (it.center != null) return it.center;
+      final b = it.bbox;
+      if (b != null) return [b[0], b[1]];
+      if (it.kind == 'grid_thirds') return const [1 / 3, 1 / 3];
+    }
+    return null;
+  }
+
   @override
   void didUpdateWidget(covariant GuideStage old) {
     super.didUpdateWidget(old);
-    if (old.stepIndex != widget.stepIndex) _draw.forward(from: 0); // yeni adım: çizgiler yeniden çizilir
+    if (old.stepIndex != widget.stepIndex) {
+      _draw.forward(from: 0); // yeni adım: çizgiler yeniden çizilir
+      _play?.stop();
+      _playing = false;
+      _played = false;
+    }
+    if (!widget.guidesOn && _playing) {
+      _play?.stop();
+      _playing = false;
+    }
   }
 
   @override
@@ -67,6 +154,7 @@ class _GuideStageState extends State<GuideStage> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _play?.dispose();
     _draw.dispose();
     _sheen.dispose();
     super.dispose();
@@ -93,6 +181,48 @@ class _GuideStageState extends State<GuideStage> with TickerProviderStateMixin {
             if (_carryKinds.contains(it.kind))
               GuideItem(kind: it.kind, style: it.style, emphasis: 'normal', center: it.center, radii: it.radii, points: it.points, bbox: it.bbox),
     ];
+  }
+
+  /// Oynatılırken: biten aşamalar tam, şimdiki aşama çiziliyor (kalem ucuyla), sonrakiler gizli.
+  Widget _playLayer(StepOverlay ov, Size size, bool onLight) {
+    final (stage, p) = _playState();
+    final seq = _seq;
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    final done = <GuideItem>[
+      for (var s = 0; s < stage; s++)
+        for (final i in seq[s].items)
+          if (i >= 0 && i < ov.items.length) ov.items[i],
+    ];
+    final current = <GuideItem>[
+      for (final i in seq[stage].items)
+        if (i >= 0 && i < ov.items.length) ov.items[i],
+    ];
+    final badges = <Widget>[];
+    for (var s = 0; s <= stage; s++) {
+      final a = _anchor(seq[s], ov.items);
+      if (a != null) badges.add(_StageBadge(number: s + 1, at: a, size: size, active: s == stage));
+    }
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        CustomPaint(painter: GuidePainter(items: done, onLight: onLight)),
+        CustomPaint(
+          painter: GuidePainter(
+            items: current,
+            progress: reduce ? 1 : Curves.easeInOut.transform(p),
+            onLight: onLight,
+            pen: !reduce,
+          ),
+        ),
+        ...badges,
+        Positioned(
+          left: 8,
+          right: 8,
+          bottom: 8,
+          child: _StageCaption(number: stage + 1, total: seq.length, text: seq[stage].text),
+        ),
+      ],
+    );
   }
 
   @override
@@ -133,7 +263,14 @@ class _GuideStageState extends State<GuideStage> with TickerProviderStateMixin {
                         LessonImage(image, fit: BoxFit.fill, gapless: true)
                       else
                         const ColoredBox(color: BrushlyColors.ivory),
-                      if (widget.guidesOn) ...[
+                      if (widget.guidesOn && _playing && _play != null) ...[
+                        if (ov.dimOutside != null) CustomPaint(painter: DimPainter(ov.dimOutside!)),
+                        CustomPaint(painter: GuidePainter(items: _carried(), faint: true, onLight: onLight)),
+                        AnimatedBuilder(
+                          animation: _play!,
+                          builder: (context, _) => _playLayer(ov, size, onLight),
+                        ),
+                      ] else if (widget.guidesOn) ...[
                         if (ov.dimOutside != null) CustomPaint(painter: DimPainter(ov.dimOutside!)),
                         CustomPaint(painter: GuidePainter(items: _carried(), faint: true, onLight: onLight)),
                         AnimatedBuilder(
@@ -151,6 +288,16 @@ class _GuideStageState extends State<GuideStage> with TickerProviderStateMixin {
                         for (final c in ov.chips) _ChipLabel(chip: c, size: size),
                         if (ov.toneStrip) const _ToneStrip(),
                       ],
+                      if (widget.guidesOn && _seq.isNotEmpty)
+                        Positioned(
+                          top: 8,
+                          right: 8,
+                          child: _PlayButton(
+                            playing: _playing,
+                            again: _played,
+                            onTap: _playing ? _stopPlay : _startPlay,
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -159,6 +306,125 @@ class _GuideStageState extends State<GuideStage> with TickerProviderStateMixin {
           ),
         );
       }),
+    );
+  }
+}
+
+/// ▶ "Nasıl çizilir?" / ■ "Durdur" / ↻ "Tekrar izle" düğmesi (sahnenin sağ üstü).
+class _PlayButton extends StatelessWidget {
+  const _PlayButton({required this.playing, required this.again, required this.onTap});
+
+  final bool playing, again;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = playing ? 'Durdur' : (again ? 'Tekrar izle' : 'Nasıl çizilir?');
+    final icon = playing ? Icons.stop_rounded : (again ? Icons.replay_rounded : Icons.play_arrow_rounded);
+    return Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(
+        key: const Key('play_how'),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(8, 5, 11, 5),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(BrushlyRadii.pill),
+            gradient: playing
+                ? null
+                : const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [BrushlyColors.ctaTop, BrushlyColors.ctaMid, BrushlyColors.ctaBottom],
+                  ),
+            color: playing ? const Color(0xB3342E74) : null,
+            border: Border.all(color: const Color(0x80FFFFFF)),
+            boxShadow: const [BoxShadow(color: Color(0x40261E60), blurRadius: 8, offset: Offset(0, 3))],
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 18, color: playing ? BrushlyColors.ivory : BrushlyColors.ctaText),
+            const SizedBox(width: 4),
+            Text(label,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: playing ? BrushlyColors.ivory : BrushlyColors.ctaText,
+                )),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Aşama numarası (çizginin başladığı yerde küçük yuvarlak): şimdiki aşama sarı, bitenler koyu cam.
+class _StageBadge extends StatelessWidget {
+  const _StageBadge({required this.number, required this.at, required this.size, required this.active});
+
+  final int number;
+  final List<double> at;
+  final Size size;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      left: at[0].clamp(0.04, 0.96) * size.width,
+      top: at[1].clamp(0.04, 0.96) * size.height,
+      child: FractionalTranslation(
+        translation: const Offset(-.5, -.5),
+        child: Container(
+          width: 22,
+          height: 22,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: active ? BrushlyColors.sun : const Color(0xCC342E74),
+            border: Border.all(color: active ? BrushlyColors.ink : const Color(0x99FFFFFF), width: 1.2),
+          ),
+          child: Text('$number',
+              style: BrushlyTheme.mono(size: 11, color: active ? BrushlyColors.ink : BrushlyColors.ivory)),
+        ),
+      ),
+    );
+  }
+}
+
+/// Aşamanın notu (sahnenin altında koyu cam şerit): "2/3  Sonra yatay yardımcı çizgiyi çiz...".
+class _StageCaption extends StatelessWidget {
+  const _StageCaption({required this.number, required this.total, required this.text});
+
+  final int number, total;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 250),
+      child: Container(
+        key: ValueKey(number),
+        padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
+        decoration: BoxDecoration(
+          color: const Color(0xD9342E74),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0x5CFFFFFF)),
+        ),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+            decoration: BoxDecoration(color: BrushlyColors.sun, borderRadius: BorderRadius.circular(BrushlyRadii.pill)),
+            child: Text('$number/$total', style: BrushlyTheme.mono(size: 10.5, color: BrushlyColors.ink)),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(text,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 13.5, height: 1.35, color: Color(0xFFFFF9EC), fontWeight: FontWeight.w500)),
+          ),
+        ]),
+      ),
     );
   }
 }
