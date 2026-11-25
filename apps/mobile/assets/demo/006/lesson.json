@@ -610,30 +610,23 @@
       "text": null
      },
      {
-      "kind": "focus_node",
-      "object_id": "obj_1",
+      "kind": "box_handles",
+      "object_id": "obj_5",
       "style": "solid",
-      "emphasis": "focus",
-      "bbox": null,
-      "center": [
-       0.5616,
-       0.176
+      "emphasis": "soft",
+      "bbox": [
+       0.132,
+       0.136,
+       0.636,
+       0.421
       ],
+      "center": null,
       "radii": null,
       "points": null,
       "text": null
      }
     ],
     "chips": [
-     {
-      "text": "buradan başla",
-      "index": null,
-      "anchor": [
-       0.5616,
-       0.176
-      ],
-      "placement": "above"
-     },
      {
       "text": "tek akıcı çizgi",
       "index": null,
@@ -897,28 +890,28 @@
     "step_index": 1,
     "pencil": "2H",
     "pressure": "very_light",
-    "note": "Çok hafif bastır: bu çizgiler yalnız yol gösterir, sonra silinecek.",
+    "note": "Bu çizgiler yalnız yol gösterir, sonra silinecek.",
     "tones": []
    },
    {
     "step_index": 2,
     "pencil": "2H",
     "pressure": "very_light",
-    "note": "Çok hafif bastır: bu çizgiler yalnız yol gösterir, sonra silinecek.",
+    "note": "Bu çizgiler yalnız yol gösterir, sonra silinecek.",
     "tones": []
    },
    {
     "step_index": 3,
     "pencil": "2H",
     "pressure": "light",
-    "note": "Hafif bastır; yardımcı çizgiler kesin hattan daha açık kalmalı.",
+    "note": "Yardımcı çizgiler kesin hattan daha açık kalmalı.",
     "tones": []
    },
    {
     "step_index": 4,
     "pencil": "HB",
     "pressure": "medium",
-    "note": "Emin olduğun hatta biraz daha bastır; yardımcı çizgilerin üstünden geç.",
+    "note": "Emin olduğun hatların üstünden geç; yardımcı çizgiler altta kalsın.",
     "tones": []
    },
    {
@@ -963,5 +956,15 @@
     "tones": []
    }
   ]
+ },
+ "subject": {
+  "box": [
+   0.092,
+   0.146,
+   0.893,
+   1.0
+  ],
+  "summary": "A close-up portrait of a tabby cat looking directly at the camera against a grey background.",
+  "image_type": "animal"
  }
 }

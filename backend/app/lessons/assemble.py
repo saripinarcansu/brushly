@@ -88,6 +88,9 @@ def assemble_lesson(
         "plan": json.loads(plan.model_dump_json()),
         "overlay": json.loads(pack.model_dump_json()),
         "tools": json.loads(tools.model_dump_json()),
+        # "Çizimimi kontrol et" için: referanstaki ana öznenin kutusu + kısa İngilizce özet (analizden)
+        "subject": {"box": fb, "summary": str(getattr(analysis, "subject_summary", "") or "")[:200],
+                    "image_type": str(getattr(getattr(analysis, "image_type", None), "value", "") or "")},
         **(extra or {}),
     }
     (out_dir / "lesson.json").write_text(json.dumps(lesson, ensure_ascii=False, indent=1), encoding="utf-8")

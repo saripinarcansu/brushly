@@ -19,7 +19,13 @@ class Lesson {
     required this.summary,
     this.materials = const [],
     this.tools = const [],
+    this.subjectBox,
+    this.subjectSummary = '',
   });
+
+  /// "Çizimimi kontrol et" için: referanstaki ana öznenin kutusu [x0,y0,x1,y1] (0..1) ve kısa özet (İngilizce).
+  final List<double>? subjectBox;
+  final String subjectSummary;
 
   final String id, title, level, technique, language, summary;
   final List<String> materials; // malzeme listesi (tools paketi varsa ondan, yoksa plandan)
@@ -44,6 +50,8 @@ class Lesson {
     final overlay = j['overlay'] as Map<String, dynamic>;
     final image = j['image'] as Map<String, dynamic>;
     final tools = j['tools'] as Map<String, dynamic>?;
+    final subject = j['subject'] as Map<String, dynamic>?;
+    final box = subject?['box'] as List?;
     return Lesson(
       id: j['id'] as String,
       title: j['title'] as String? ?? '',
@@ -58,6 +66,8 @@ class Lesson {
       overlays: (overlay['steps'] as List).map((s) => StepOverlay.fromJson(s as Map<String, dynamic>)).toList(),
       materials: ((tools?['materials'] ?? plan['materials']) as List? ?? const []).map((e) => e as String).toList(),
       tools: ((tools?['steps'] as List?) ?? const []).map((e) => StepTool.fromJson(e as Map<String, dynamic>)).toList(),
+      subjectBox: box != null && box.length == 4 ? [for (final v in box) (v as num).toDouble()] : null,
+      subjectSummary: subject?['summary'] as String? ?? '',
     );
   }
 }

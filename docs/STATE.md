@@ -1,4 +1,4 @@
-# BRUSHLY — PROJE DURUMU (STATE) · v2026-11-08h
+# BRUSHLY — PROJE DURUMU (STATE) · v2026-11-12a
 
 > Bu dosya projenin TEK doğruluk kaynağıdır. Yeni bir Claude sohbetine/hesabına bunu verirsen kaldığımız yerden devam edebilir.
 > Güncellerken dosyanın TAMAMI değiştirilir ("sonuna ekle" yöntemi kullanılmaz). Konum: `docs\STATE.md`.
@@ -89,7 +89,7 @@ Kullanıcı yalnız "nereye" değil "**neyle ve nasıl**" çizeceğini de öğre
 | 8 | Adım ekranı | ⏳ |
 | 8.5 | Mini kütüphane | ⏳ |
 | 9 | AI Yardım | ⏳ |
-| 10 | Değerlendirme ("Çizimimi Kontrol Et") | ⏳ |
+| 10 | Değerlendirme ("Çizimimi Kontrol Et") | 🟡 ilk sürüm (Bölüm 12) |
 | 11 | Tam kütüphane | ⏳ |
 | 12 | Kişiselleştirme | ⏳ |
 | 13 | Çocuk modu | ⏳ |
@@ -154,6 +154,7 @@ API: `build_overlays(plan, analysis, contours=None, perspective=None) → Overla
 | `python -m evals.check_injection` | Birim testi (8 saldırı, 19 normal tabela) + 041–045 kayıtlarını denetler |
 | `python -m evals.check_notices` | Yükleme uyarısı kuralları |
 | `python -m evals.check_tools` | Malzeme rehberi: kalem önerisi kuralları (Bölüm 1.1) |
+| `python -m evals.check_drawing` | "Çizimimi kontrol et": kâğıt bulma/ölçüm, doğrulayıcı, sunucu ucu, gizlilik (Bölüm 12) |
 | `python -m evals.check_server` | Sunucu: onaysız yükleme reddi, görsel doğrulama, sahte AI ile tam ders, EXIF/GPS silme, önbellek (Bölüm 10) |
 | `python -m evals.overlay_preview --plan P --analysis A --image G` | HTML önizleme (`backend\outputs\overlay_preview\`); `--no-contour`, `--demo` |
 Golden set: 006 kedi, 001 kadın, 003 gölgeli portre, 005 çocuk, 011 dağ, 018 sokak, 024 meyve, 025 ayakkabı, 029 pasta (Türkçe "pasta" = kek; ad doğru), 040 yazılı.
@@ -326,6 +327,16 @@ Tüm ekranlarda `object-fit: cover` tam ekran arka plan; Flutter'da `Image.asset
 - **Uç noktalar:** `POST /auth/guest` → {user_id, token}; `GET /me`; `DELETE /me` (hesap + ders listesi). `POST /lessons`, `GET /jobs/{id}`, `GET /lessons`, `GET /lessons/{id}` artık `Authorization: Bearer` ister ve YALNIZ kullanıcının kendi işleri/dersleri. Ders İÇERİĞİ paylaşımlı önbellek (aynı görsel = aynı ders, AI yok); sahiplik ve kullanıcının verdiği ad `UserLesson`'da (her kullanıcı kendi adını görür). Katman dosyaları (`/files/`) anahtarsız (ders kimliği tahmin edilemez); yayında imzalı bağlantı. Eski (sahipsiz) lab dersleri listede görünmez; aynı görsel yeniden yüklenince önbellekten anında bağlanır.
 - **Uygulama:** `shared_preferences` (`flutter pub add`), `lib/core/storage/local_store.dart` (`LocalStore`: testte bellek, uygulamada `PrefsLocalStore`; `StoreKeys`), `main.dart` başlangıçta yükler. `authTokenProvider` (cihazda yoksa `POST /auth/guest`), `dioProvider` her isteğe anahtar ekler; 401 → anahtar yenilenir, istek bir kez tekrar (görsel yükleme hariç). Geçmiş (en çok 50), Profil tercihleri ve yükleme onayı (`noticeVersion = free_lab_1`; metin değişince yeniden onay) cihazda kalıcı. Profil → "Hesabımı ve verilerimi sil".
 - **Yapılacak:** Alembic (PostgreSQL geçişinde); hesap silinince yalnız o kullanıcıya ait ders içeriği/yüklenen görselin de silinmesi (KVKK); anahtar için güvenli depolama (`flutter_secure_storage`); geçmişin sunucuya eşitlenmesi (çoklu cihaz, gerçek hesapla); `jobs` tablosu.
+
+---
+
+## 12. "ÇİZİMİMİ KONTROL ET" (Phase 10, ilk sürüm 2026-11-12)
+- **Akış:** dersin son adımında sarı düğme → `/lesson/<id>/check` (`lib/features/check/`): ipuçları (kâğıdın tamamı kadrajda, iyi ışık, koyu zemin) → kamera/galeri → önizleme → "Kontrol et" → sonuç: düzleştirilmiş kâğıt + numaralı öneri halkaları, özet, 3 ölçüt (Oran ve yerleşim / Kenarlar ve çizgi / Işık ve gölge: İyi · Gelişiyor · Üzerinde çalış), ÖLÇÜMLER, GÜZEL OLANLAR, BİR DAHAKİNE, sonraki hedef. Uyarı onayı yoksa önce `NoticeCard` (yükleme ekranıyla ortak).
+- **İlke ("AI önerir, CV ölçer, kod üretir"):** `app/vision/drawing.py` (AI'sız): kâğıdı bulur (en büyük açık dörtgen; Otsu + kapama + 4 köşe) ve düzleştirir (A4/A5 1.414 ya da Letter 1.294 oranına yakınsa o orana çeker: eğik çekim oranı bozmasın), kalem izleri (uyarlamalı eşik, kenar %3 atılır), çizim kutusu (%1–99), ölçümler: en-boy farkı (referansta `subject.box`), kâğıdı kaplama, koyu ton payı. `findings()` yalnız BELİRGİN farkları yazar (oran farkı >%15, kaplama <%12, koyu pay referansın %40'ından az). AI (`check_v1`, 2 görsel: 1 referans, 2 düzleştirilmiş çizim) öğretmen yorumunu yazar; ölçümler ona "kaba gerçek" olarak verilir; kutular yalnız "buraya bak" halkası. `check_service.validate_check` (3 ölçüt tam, boş metin yok, obj_ yok, ≤40 sözcük, kutu geçerli) → hatada bir kez daha sorulur. `is_drawing=false` → "not_drawing", başka konu → "other_subject" (ölçüm gösterilmez).
+- **Gizlilik:** çizimin fotoğrafı DİSKE YAZILMAZ (yalnız bellekte işlenir); veritabanına (`DrawingCheck`) yalnız sonuç metni + ölçümler; düzleştirilmiş kâğıt yalnız cevapta döner. Hesap silinince kontroller de silinir (yabancı anahtar CASCADE; test edildi).
+- **Sunucu:** `POST /checks` (🔑, multipart: drawing, reference, lesson_id, acknowledged, title, level, technique, language, subject JSON) — referans görseli uygulama gönderir (örnek dersler sunucuda yok). Eşzamanlı (iş kuyruğu yok; 10–20 sn). `GET /checks?lesson_id=`. `Providers.check` (yoksa plan sağlayıcısı). `lesson.json`'a `subject` {box, summary, image_type} eklendi (`assemble_lesson`; `PIPELINE_VERSION` 6; örnek dersler yeniden aktarılmalı).
+- **Test:** `python -m evals.check_drawing` (yapay eğik kâğıt fotoğrafları: kâğıt bulma, oran, küçük çizim, açık tonlar, boş kâğıt; doğrulayıcı; tekrar sorma; uç: 401/403/400, kullanıcı ayrımı, diske yazmama, hesap silme).
+- **Bilinen sınırlar / yapılacak:** gerçek çizim fotoğraflarıyla ölçüm eşikleri kalibre edilecek (beyaz masada kâğıt bulunamazsa fotoğraf olduğu gibi kullanılır); "Kenarlar" için CV ölçümü yok (yalnız AI); kontrol geçmişi uygulamada gösterilmiyor; iş kuyruğu.
 
 ---
 

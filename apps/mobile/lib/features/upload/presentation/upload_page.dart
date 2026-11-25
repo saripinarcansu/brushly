@@ -43,7 +43,7 @@ class UploadPage extends ConsumerWidget {
                           duration: const Duration(milliseconds: 280),
                           child: acked
                               ? _PickerCard(key: const ValueKey('picker'), onReread: () => ref.read(uploadAckProvider.notifier).reset())
-                              : _NoticeCard(
+                              : NoticeCard(
                                   key: const ValueKey('notice'),
                                   notice: notice,
                                   onConfirm: () => ref.read(uploadAckProvider.notifier).accept(),
@@ -85,18 +85,18 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-/// Uyarı kartı. Onay gerekiyorsa "Okudum" kutusu işaretlenmeden devam düğmesi soluk kalır.
-class _NoticeCard extends StatefulWidget {
-  const _NoticeCard({super.key, required this.notice, required this.onConfirm});
+/// Uyarı kartı (yükleme ve "Çizimimi kontrol et" ekranları ortak kullanır). Onay gerekiyorsa "Okudum" kutusu işaretlenmeden devam düğmesi soluk kalır.
+class NoticeCard extends StatefulWidget {
+  const NoticeCard({super.key, required this.notice, required this.onConfirm});
 
   final UploadNotice notice;
   final VoidCallback onConfirm;
 
   @override
-  State<_NoticeCard> createState() => _NoticeCardState();
+  State<NoticeCard> createState() => _NoticeCardState();
 }
 
-class _NoticeCardState extends State<_NoticeCard> {
+class _NoticeCardState extends State<NoticeCard> {
   bool _read = false;
 
   @override

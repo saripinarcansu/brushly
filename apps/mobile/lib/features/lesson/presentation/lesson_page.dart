@@ -158,7 +158,7 @@ class _LessonViewState extends State<_LessonView> {
             last: last,
             onHelp: () => _soon('Yardım AI'),
             onBack: () => _go(_index - 1),
-            onNext: last ? () => _soon('Çizimimi kontrol et') : () => _go(_index + 1),
+            onNext: last ? () => context.push('/lesson/${l.id}/check') : () => _go(_index + 1),
           ),
         ],
       ),

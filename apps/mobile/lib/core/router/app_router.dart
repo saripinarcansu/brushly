@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/check/presentation/check_page.dart';
 import '../../features/history/presentation/history_page.dart';
 import '../../features/home/presentation/home_page.dart';
 import '../../features/lesson/presentation/lesson_page.dart';
@@ -20,6 +21,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/profile', builder: (context, state) => const ProfilePage()),
       GoRoute(path: '/upload', builder: (context, state) => const UploadPage()),
       GoRoute(path: '/create/:jobId', builder: (context, state) => CreatePage(jobId: state.pathParameters['jobId'] ?? '')),
+      GoRoute(path: '/lesson/:id/check', builder: (context, state) => CheckPage(lessonId: state.pathParameters['id'] ?? '')),
       GoRoute(
         path: '/lesson/:id',
         builder: (context, state) => LessonPage(

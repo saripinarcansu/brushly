@@ -15,6 +15,9 @@ Uç noktalar (🔑 = `Authorization: Bearer <anahtar>` gerekir; anahtar POST /au
   GET    /jobs/{job_id}             🔑 işin durumu: queued/analyzing/planning/guides/done/failed (yalnız kendi işin)
   GET    /lessons                   🔑 SENİN derslerin (en yeni üstte)
   GET    /lessons/{id}              🔑 lesson.json (uygulamadaki örnek derslerle AYNI biçim; yalnız kendi derslerin)
+  POST   /checks                    🔑 "Çizimimi kontrol et": çizim fotoğrafı + referans -> öğretmen geri bildirimi
+                                       (çizim fotoğrafı SAKLANMAZ; yalnız sonuç metni)
+  GET    /checks?lesson_id=..       🔑 önceki geri bildirimlerin (en yeni üstte)
   GET    /lessons/{id}/files/{dosya}   katman görselleri (photo.jpg, ...). Anahtar istemez: ders kimliği tahmin
                                        edilemez (görsel kimliğinin özeti). Yayında imzalı bağlantıya geçilecek.
 
@@ -22,8 +25,15 @@ Güvenlik: yalnız bu bilgisayardan erişilir (127.0.0.1). Onaysız yükleme red
 """
 from __future__ import annotations
 
+import base64
+import io
+import json
 import os
+import uuid
 from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageOps
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -32,11 +42,13 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.accounts import bearer, create_guest, user_for_token
+from app.ai.check_service import check_drawing
+from app.ai.providers.base import AIError
 from app.ai.schemas.plan import LEVEL_STEPS, TECHNIQUES
 from app.core.config import BACKEND_DIR, load_settings
 from app.core.notices import upload_allowed, upload_notice
-from app.db import User, UserLesson, init_db
-from app.lessons.pipeline import JobRunner, LessonRequest, Providers, UploadError, save_upload
+from app.db import DrawingCheck, User, UserLesson, init_db
+from app.lessons.pipeline import AI_ERROR_TR, MAX_UPLOAD_BYTES, JobRunner, LessonRequest, Providers, UploadError, save_upload
 from app.lessons.store import LessonStore
 
 TIER = "free_lab"  # şimdilik yalnız lab/deneme katmanı (18+, Gemini ücretsiz) — STATE 0 ve 2.1
@@ -47,14 +59,31 @@ def make_providers() -> tuple[Providers | None, str]:
     """(.env'e göre) AI sağlayıcıları. Dönen ikinci değer /health'te görünen kısa ad."""
     if os.getenv("BRUSHLY_FAKE_AI") == "1":
         from app.ai.providers.fake import FakeProvider
+        from app.ai.providers.fake_check import FakeCheckProvider
         from app.ai.providers.fake_plan import FakePlanProvider
-        return Providers(analysis=FakeProvider(), plan=FakePlanProvider()), "fake"
+        return Providers(analysis=FakeProvider(), plan=FakePlanProvider(), check=FakeCheckProvider()), "fake"
     settings = load_settings()
     if not settings.gemini_api_key:
         return None, "yok"
     from app.ai.providers.gemini import GeminiProvider
     gemini = GeminiProvider(settings.gemini_api_key, settings.ai_model)
     return Providers(analysis=gemini, plan=gemini), settings.ai_model
+
+
+def _read_image(up: UploadFile) -> np.ndarray:
+    """Yüklenen görseli belleğe açar (diske YAZILMAZ). EXIF yönü düzeltilir."""
+    data = up.file.read(MAX_UPLOAD_BYTES + 1)
+    if not data:
+        raise UploadError("Dosya boş.")
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise UploadError("Görsel çok büyük (en fazla 15 MB).")
+    try:
+        with Image.open(io.BytesIO(data)) as im:
+            im = ImageOps.exif_transpose(im).convert("RGB")
+            im.thumbnail((2048, 2048))
+            return np.asarray(im)
+    except Exception as exc:
+        raise UploadError("Bu dosya bir görsel değil (JPEG, PNG ya da WEBP yükle).") from exc
 
 
 def create_app(data_dir: Path | None = None, providers: Providers | None = None, ai_name: str | None = None,
@@ -151,6 +180,60 @@ def create_app(data_dir: Path | None = None, providers: Providers | None = None,
             raise HTTPException(400, detail={"code": "bad_image", "message": str(exc)}) from exc
         job = runner.submit(LessonRequest(sha, level, technique, language, title), user_id=user.id)
         return job.public()
+
+    @app.post("/checks")
+    def create_check(
+        drawing: UploadFile = File(..., description="Kâğıttaki çizimin fotoğrafı"),
+        reference: UploadFile = File(..., description="Dersin referans görseli (photo.jpg)"),
+        lesson_id: str = Form(...),
+        acknowledged: bool = Form(False),
+        title: str = Form(""),
+        level: str = Form("intermediate"),
+        technique: str = Form("pencil"),
+        language: str = Form("tr"),
+        subject: str = Form("{}", description='lesson.json "subject": {"box": [x0,y0,x1,y1] | null, "summary": "..."}'),
+        user: User = Depends(current_user),
+        db: Session = Depends(get_db),
+    ) -> dict:
+        if not upload_allowed(TIER, acknowledged):
+            raise HTTPException(403, detail={"code": "ack_required", "notice": upload_notice(TIER, language)})
+        if level not in LEVEL_STEPS or technique not in TECHNIQUES or language not in ("tr", "en") or len(lesson_id) > 32:
+            raise HTTPException(422, detail={"code": "bad_option", "message": "Seviye, teknik ya da dil tanınmadı."})
+        if runner.providers is None:
+            raise HTTPException(503, detail={"code": "no_ai", "message": "AI anahtarı yok (backend\\.env)."})
+        try:
+            drw, ref = _read_image(drawing), _read_image(reference)
+        except UploadError as exc:
+            raise HTTPException(400, detail={"code": "bad_image", "message": str(exc)}) from exc
+        try:
+            subj = json.loads(subject or "{}")
+            box = subj.get("box") if isinstance(subj, dict) else None
+            box = [float(v) for v in box] if isinstance(box, list) and len(box) == 4 else None
+            summary = str(subj.get("summary", ""))[:200] if isinstance(subj, dict) else ""
+        except (ValueError, TypeError):
+            box, summary = None, ""
+        try:
+            result, paper_jpeg = check_drawing(
+                runner.providers.check or runner.providers.plan, reference_rgb=ref, drawing_rgb=drw, subject_box=box, subject_summary=summary,
+                title=title or "Çizim", level=level, technique=technique, language=language)
+        except AIError as exc:
+            raise HTTPException(503, detail={"code": "ai_error", "message": AI_ERROR_TR.get(exc.kind, "AI hatası. Biraz sonra tekrar dene.")}) from exc
+        except RuntimeError as exc:
+            raise HTTPException(502, detail={"code": "bad_feedback", "message": str(exc)}) from exc
+        check_id = uuid.uuid4().hex[:16]
+        db.add(DrawingCheck(id=check_id, user_id=user.id, lesson_id=lesson_id, result_json=result.model_dump_json()))
+        db.commit()
+        return {"check_id": check_id, "result": json.loads(result.model_dump_json()),
+                "paper_jpeg": base64.b64encode(paper_jpeg).decode()}  # düzleştirilmiş kâğıt: yalnız bu cevapta, saklanmaz
+
+    @app.get("/checks")
+    def list_checks(lesson_id: str | None = None, user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
+        q = select(DrawingCheck).where(DrawingCheck.user_id == user.id)
+        if lesson_id:
+            q = q.where(DrawingCheck.lesson_id == lesson_id)
+        rows = db.scalars(q.order_by(DrawingCheck.created_at.desc()).limit(20)).all()
+        return {"checks": [{"check_id": r.id, "lesson_id": r.lesson_id, "created_at": r.created_at.isoformat(),
+                            "result": json.loads(r.result_json)} for r in rows]}
 
     @app.get("/jobs/{job_id}")
     def job_status(job_id: str, user: User = Depends(current_user)) -> dict:

@@ -206,12 +206,12 @@
       "radii": null,
       "points": [
        [
-        0.9432,
+        0.955,
         0.6588
        ],
        [
-        0.9041,
-        0.6824
+        0.9002,
+        0.6794
        ],
        [
         0.7847,
@@ -239,7 +239,7 @@
     ],
     "chips": [
      {
-      "text": "mountain range",
+      "text": "sıradağlar",
       "index": "01",
       "anchor": [
        0.5,
@@ -276,19 +276,27 @@
         0.9853
        ],
        [
+        0.7573,
+        0.9118
+       ],
+       [
+        0.8865,
+        0.9206
+       ],
+       [
+        0.9002,
+        0.9
+       ],
+       [
         0.9354,
         0.9029
        ],
        [
-        0.9295,
+        0.9315,
         0.8235
        ],
        [
-        0.1781,
-        0.7676
-       ],
-       [
-        0.0391,
+        0.1546,
         0.8265
        ]
       ],
@@ -377,140 +385,17 @@
     "guide_layer": "lineart_main",
     "items": [
      {
-      "kind": "contour_trace",
+      "kind": "box_handles",
       "object_id": "obj_1",
       "style": "solid",
-      "emphasis": "focus",
+      "emphasis": "soft",
       "bbox": [
        0.0,
-       0.363,
+       0.353,
        1.0,
-       0.822
+       0.832
       ],
       "center": null,
-      "radii": null,
-      "points": [
-       [
-        0.9432,
-        0.6588
-       ],
-       [
-        0.9256,
-        0.6824
-       ],
-       [
-        0.9041,
-        0.6824
-       ],
-       [
-        0.7847,
-        0.5647
-       ],
-       [
-        0.7652,
-        0.5706
-       ],
-       [
-        0.7632,
-        0.5882
-       ],
-       [
-        0.7241,
-        0.5735
-       ],
-       [
-        0.7221,
-        0.6
-       ],
-       [
-        0.6477,
-        0.5794
-       ],
-       [
-        0.636,
-        0.5647
-       ],
-       [
-        0.636,
-        0.5412
-       ],
-       [
-        0.6067,
-        0.5206
-       ],
-       [
-        0.5753,
-        0.4647
-       ],
-       [
-        0.5695,
-        0.4088
-       ],
-       [
-        0.5147,
-        0.4059
-       ],
-       [
-        0.4814,
-        0.3676
-       ],
-       [
-        0.3933,
-        0.4294
-       ],
-       [
-        0.3209,
-        0.4412
-       ],
-       [
-        0.272,
-        0.4794
-       ],
-       [
-        0.225,
-        0.4971
-       ],
-       [
-        0.2172,
-        0.5529
-       ],
-       [
-        0.2055,
-        0.5676
-       ],
-       [
-        0.18,
-        0.5706
-       ],
-       [
-        0.1663,
-        0.5588
-       ],
-       [
-        0.1663,
-        0.5471
-       ],
-       [
-        0.1526,
-        0.5471
-       ],
-       [
-        0.0881,
-        0.5971
-       ]
-      ],
-      "text": null
-     },
-     {
-      "kind": "focus_node",
-      "object_id": "obj_1",
-      "style": "solid",
-      "emphasis": "focus",
-      "bbox": null,
-      "center": [
-       0.4814,
-       0.3676
-      ],
       "radii": null,
       "points": null,
       "text": null
@@ -518,22 +403,13 @@
     ],
     "chips": [
      {
-      "text": "buradan başla",
+      "text": "dış hattı bu bölgede çiz",
       "index": null,
       "anchor": [
-       0.4814,
-       0.3676
+       0.5,
+       0.363
       ],
       "placement": "above"
-     },
-     {
-      "text": "tek akıcı çizgi",
-      "index": null,
-      "anchor": [
-       0.9432,
-       0.6588
-      ],
-      "placement": "left"
      }
     ],
     "dim_outside": [
@@ -767,35 +643,35 @@
     "step_index": 1,
     "pencil": "2H",
     "pressure": "very_light",
-    "note": "Çok hafif bastır: bu çizgiler yalnız yol gösterir, sonra silinecek.",
+    "note": "Bu çizgiler yalnız yol gösterir, sonra silinecek.",
     "tones": []
    },
    {
     "step_index": 2,
     "pencil": "2H",
     "pressure": "very_light",
-    "note": "Çok hafif bastır: bu çizgiler yalnız yol gösterir, sonra silinecek.",
+    "note": "Bu çizgiler yalnız yol gösterir, sonra silinecek.",
     "tones": []
    },
    {
     "step_index": 3,
     "pencil": "2H",
     "pressure": "very_light",
-    "note": "Çok hafif bastır: bu çizgiler yalnız yol gösterir, sonra silinecek.",
+    "note": "Bu çizgiler yalnız yol gösterir, sonra silinecek.",
     "tones": []
    },
    {
     "step_index": 4,
     "pencil": "2H",
     "pressure": "light",
-    "note": "Hafif bastır; yardımcı çizgiler kesin hattan daha açık kalmalı.",
+    "note": "Yardımcı çizgiler kesin hattan daha açık kalmalı.",
     "tones": []
    },
    {
     "step_index": 5,
     "pencil": "HB",
     "pressure": "medium",
-    "note": "Emin olduğun hatta biraz daha bastır; yardımcı çizgilerin üstünden geç.",
+    "note": "Emin olduğun hatların üstünden geç; yardımcı çizgiler altta kalsın.",
     "tones": []
    },
    {
@@ -833,5 +709,10 @@
     "tones": []
    }
   ]
+ },
+ "subject": {
+  "box": null,
+  "summary": "A snow-capped mountain range rises behind a lake under a cloudy sky.",
+  "image_type": "landscape"
  }
 }
