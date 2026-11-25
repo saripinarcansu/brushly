@@ -63,11 +63,13 @@ def make_providers() -> tuple[Providers | None, str]:
         from app.ai.providers.fake_plan import FakePlanProvider
         return Providers(analysis=FakeProvider(), plan=FakePlanProvider(), check=FakeCheckProvider()), "fake"
     settings = load_settings()
-    if not settings.gemini_api_key:
+    # AI_MODEL (.env) hangi modeli seçerse: claude-... -> Anthropic, diğerleri -> Gemini (varsayılan Gemini)
+    from app.ai.providers.factory import MissingKey, make_provider
+    try:
+        provider = make_provider(settings.ai_model, settings)
+    except MissingKey:
         return None, "yok"
-    from app.ai.providers.gemini import GeminiProvider
-    gemini = GeminiProvider(settings.gemini_api_key, settings.ai_model)
-    return Providers(analysis=gemini, plan=gemini), settings.ai_model
+    return Providers(analysis=provider, plan=provider), settings.ai_model
 
 
 def _read_image(up: UploadFile) -> np.ndarray:

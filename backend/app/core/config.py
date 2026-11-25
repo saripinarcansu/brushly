@@ -1,4 +1,4 @@
-﻿"""Ayarlar: .env dosyasından okunur. Anahtarlar asla koda yazılmaz."""
+"""Ayarlar: .env dosyasından okunur. Anahtarlar asla koda yazılmaz."""
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,6 +16,9 @@ PRICES_USD_PER_MILLION = {
     "gemini-3.5-flash-lite": (0.30, 2.50),
     "gemini-3-flash-preview": (0.50, 3.00),
     "gemini-3.8-flash": (0.75, 3.75),
+    # Anthropic (Claude) fiyat sayfası, 2026-11-25. Haiku 5.5: 100 bin token altı istem için (bizimkiler ~2-4 bin).
+    "claude-haiku-5-5": (0.10, 0.50),
+    "claude-sonnet-5-5": (2.00, 10.00),
 }
 
 
@@ -23,6 +26,7 @@ PRICES_USD_PER_MILLION = {
 class Settings:
     gemini_api_key: str
     ai_model: str
+    anthropic_api_key: str = ""
 
 
 def load_settings() -> Settings:
@@ -30,6 +34,7 @@ def load_settings() -> Settings:
     return Settings(
         gemini_api_key=os.getenv("GEMINI_API_KEY", "").strip(),
         ai_model=os.getenv("AI_MODEL", "").strip() or DEFAULT_MODEL,
+        anthropic_api_key=os.getenv("ANTHROPIC_API_KEY", "").strip(),
     )
 
 
