@@ -56,6 +56,10 @@ T = {
         "light_front": "Işık önden geliyor: gölgeler yumuşak, çoğu parçaların altında.",
         "shade": "Gölge taraflarını hafif ve aynı yöne giden çizgilerle tarayarak başlat.",
         "darkest": "En koyu yerleri katman katman koyulaştır; en açık yerler kâğıdın beyazı kalsın.",
+        "tone_mid": "Önce gölgede kalan her yeri{pen} çok hafif, aynı yöne giden çizgilerle tara.",
+        "tone_dark": "Sonra en koyu yerlerin üstünden{pen} ikinci kat geç; katman katman koyulaştır.",
+        "tone_paper": "Taranmayan yerlere dokunma: ışık oraya vuruyor, kâğıdın beyazı kalsın.",
+        "with": " {p} ile",
         "check_ratio": "Oran: çizimini referansla yan yana koy, büyük oranları karşılaştır.",
         "check_edge": "Kenarlar: önemli kenarları netleştir, gereksiz yardımcı çizgileri sil.",
         "check_tone": "Ton: en koyu ve en açık yerler referanstaki gibi mi?",
@@ -92,6 +96,10 @@ T = {
         "light_front": "Light comes from the front: shadows are soft, mostly under the parts.",
         "shade": "Start the shadow sides with light hatching in one direction.",
         "darkest": "Darken the darkest areas layer by layer; keep the lightest areas paper white.",
+        "tone_mid": "First hatch every shadowed area very lightly{pen}, strokes in one direction.",
+        "tone_dark": "Then go over the darkest areas again{pen}; build them up layer by layer.",
+        "tone_paper": "Leave the untouched areas alone: the light hits there, keep the paper white.",
+        "with": " with {p}",
         "check_ratio": "Proportion: put your drawing next to the reference and compare.",
         "check_edge": "Edges: sharpen the important edges, erase helper lines.",
         "check_tone": "Tone: are the darkest and lightest areas like the reference?",
@@ -133,7 +141,8 @@ def _cap(stages: list[Stage], rest_text: str) -> list[Stage]:
     return head + [Stage(items=tail, text=rest_text)]
 
 
-def _build(step_type: str, items: list[Any], lang: str = "tr", face: bool = False) -> list[Stage]:
+def _build(step_type: str, items: list[Any], lang: str = "tr", face: bool = False,
+           pencils: dict | None = None) -> list[Stage]:
     L = T.get(lang, T["en"])
     if not items or step_type in ("setup", "color"):
         return []
@@ -214,9 +223,20 @@ def _build(step_type: str, items: list[Any], lang: str = "tr", face: bool = Fals
     elif step_type == "value":
         arrows = of("light_arrow")
         add(arrows, L["light"] if arrows else L["light_front"])
-        if of("shade_hatch"):
-            add(of("shade_hatch"), L["shade"])
-        add([], L["darkest"])
+        # bölge + iç boşlukları (tone_hole) aynı aşamada
+        mids = [i for i in of("tone_region", "tone_hole") if getattr(items[i], "text", None) != "dark"]
+        darks = [i for i in of("tone_region", "tone_hole") if getattr(items[i], "text", None) == "dark"]
+        pen = lambda key: L["with"].format(p=(pencils or {})[key]) if (pencils or {}).get(key) else ""  # noqa: E731
+        if mids or darks:  # gerçek ton bölgeleri (app.vision.tone_regions): katman katman
+            if mids:
+                add(mids, L["tone_mid"].format(pen=pen("mid")))
+            if darks:
+                add(darks, L["tone_dark"].format(pen=pen("dark")))
+            add([], L["tone_paper"])
+        else:
+            if of("shade_hatch"):
+                add(of("shade_hatch"), L["shade"])
+            add([], L["darkest"])
 
     elif step_type == "finish":
         nodes = of("check_nodes")
@@ -237,14 +257,23 @@ def _build(step_type: str, items: list[Any], lang: str = "tr", face: bool = Fals
     return _cap(stages, L["region"])
 
 
-def build_sequence(step_type: str, items: list[Any], lang: str = "tr", face: bool = False) -> list[dict]:
-    """items: StepOverlay.items (kind/style/object_id/bbox alanları olan ögeler). face: yüzlü özne ya da sahne."""
-    return [asdict(st) for st in _build(step_type, items, lang, face) if st.text]
+def build_sequence(step_type: str, items: list[Any], lang: str = "tr", face: bool = False,
+                   pencils: dict | None = None) -> list[dict]:
+    """items: StepOverlay.items (kind/style/object_id/bbox alanları olan ögeler). face: yüzlü özne ya da sahne.
+    pencils: ton adımında {"mid": "2B", "dark": "6B"} (malzeme rehberinden); notlarda kalem adı geçer."""
+    return [asdict(st) for st in _build(step_type, items, lang, face, pencils) if st.text]
 
 
-def add_sequences(overlay: dict, pack, analysis) -> dict:
-    """lesson.json'un overlay sözlüğüne her adımın "sequence" alanını ekler (yerinde) ve döndürür."""
+def add_sequences(overlay: dict, pack, analysis, tools=None) -> dict:
+    """lesson.json'un overlay sözlüğüne her adımın "sequence" alanını ekler (yerinde) ve döndürür.
+    tools: isteğe bağlı ToolPack (app.ai.tools.pencil); ton adımının notlarına kalem adı ekler."""
     kind = str(getattr(getattr(analysis, "image_type", ""), "value", getattr(analysis, "image_type", "")) or "").lower()
+    pens: dict[int, dict] = {}
+    for t in getattr(tools, "steps", None) or []:
+        tones = {x.tone: x.pencil for x in (getattr(t, "tones", None) or [])}
+        if tones:
+            pens[t.step_index] = tones
     for d, st in zip(overlay.get("steps", []), pack.steps):
-        d["sequence"] = build_sequence(st.step_type, list(st.items), overlay.get("language", "tr"), kind in SCENE_OR_FACE)
+        d["sequence"] = build_sequence(st.step_type, list(st.items), overlay.get("language", "tr"),
+                                       kind in SCENE_OR_FACE, pens.get(st.step_index))
     return overlay

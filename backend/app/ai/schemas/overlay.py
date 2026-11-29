@@ -28,6 +28,8 @@ Kind = Literal[
     "check_nodes",     # kontrol noktası (center, text)
     "measure_bracket", # ölçü ayracı (bbox, text)
     "corner_marks",    # kare köşe işaretleri (bbox)
+    "tone_region",     # ton bölgesi (points: çokgen; text: "mid" gölge tonu | "dark" en koyu; object_id: bölge kimliği)
+    "tone_hole",       # ton bölgesinin iç boşluğu (points: çokgen; aynı object_id) -> orası taranmaz
 ]
 Placement = Literal["above", "below", "left", "right", "center"]
 

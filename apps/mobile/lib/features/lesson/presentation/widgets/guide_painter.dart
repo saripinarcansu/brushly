@@ -266,6 +266,44 @@ class GuidePainter extends CustomPainter {
         _stroke(c, Path()..addRRect(RRect.fromRectAndRadius(r, const Radius.circular(6))),
             GuideItem(kind: it.kind, style: 'dashed', emphasis: 'soft'), glow: glow);
       }
+      case 'tone_region': {
+        // Ton bölgesi (ton adımı): "mid" = gölge tonu, tek yönlü hafif tarama; "dark" = en koyu, çapraz tarama.
+        // Aynı object_id'li "tone_hole" ögeleri bölgenin iç boşluklarıdır (açık yerler): tarama oralarda kesilir.
+        final pts = it.points;
+        if (pts == null || pts.length < 3) return;
+        final outline = _polyline(s, pts)..close();
+        if (!glow) {
+          final area = Path()
+            ..fillType = PathFillType.evenOdd
+            ..addPath(outline, Offset.zero);
+          for (final h in items) {
+            final hp = h.points;
+            if (h.kind == 'tone_hole' && h.objectId == it.objectId && hp != null && hp.length >= 3) {
+              area.addPath(_polyline(s, hp)..close(), Offset.zero);
+            }
+          }
+          final dark = it.text == 'dark';
+          final gap = dark ? 5.0 : 7.0;
+          final hatch = Paint()
+            ..strokeWidth = (dark ? 1.2 : 0.9)
+            ..color = _over.withValues(alpha: (dark ? .85 : .6) * progress.clamp(0.0, 1.0));
+          final r = area.getBounds();
+          c.save();
+          c.clipPath(area);
+          for (var x = r.left - r.height; x < r.right; x += gap) {
+            c.drawLine(Offset(x, r.bottom), Offset(x + r.height, r.top), hatch);
+          }
+          if (dark) {
+            for (var x = r.left; x < r.right + r.height; x += gap) {
+              c.drawLine(Offset(x, r.bottom), Offset(x - r.height, r.top), hatch);
+            }
+          }
+          c.restore();
+        }
+        _stroke(c, outline, GuideItem(kind: it.kind, style: 'dashed', emphasis: 'soft'), glow: glow);
+      }
+      case 'tone_hole':
+        return; // tone_region çizerken kullanılır (boşluk); tek başına çizilmez
       case 'corner_marks': {
         final b = it.bbox;
         if (b == null) return;

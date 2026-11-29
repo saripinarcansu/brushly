@@ -94,6 +94,29 @@ def check_contour_cv() -> int:
     return fails
 
 
+def check_tone_regions() -> int:
+    """Sentetik görsel: açık zemin, orta gri daire, içinde koyu kare, dairenin ortasında açık delik."""
+    from app.vision.tone_regions import tone_regions
+    import cv2
+    im = np.full((400, 400, 3), 235, np.uint8)
+    cv2.circle(im, (200, 200), 140, (120, 120, 120), -1)
+    cv2.rectangle(im, (150, 250), (250, 320), (15, 15, 15), -1)
+    cv2.circle(im, (200, 150), 40, (235, 235, 235), -1)
+    t = tone_regions(im)
+    bad = 0
+    if len(t["mid"]) != 1 or len(t["mid"][0]["holes"]) != 1:
+        print("HATA ton bölgesi: orta ton tek bölge + 1 boşluk olmalı", [(len(r["points"]), len(r["holes"])) for r in t["mid"]]); bad += 1
+    if len(t["dark"]) != 1:
+        print("HATA ton bölgesi: tek koyu bölge olmalı", len(t["dark"])); bad += 1
+    else:
+        xs = [p[0] for p in t["dark"][0]["points"]]; ys = [p[1] for p in t["dark"][0]["points"]]
+        if not (0.33 < min(xs) < 0.42 and 0.58 < max(xs) < 0.67 and 0.58 < min(ys) < 0.67 and 0.76 < max(ys) < 0.84):
+            print("HATA koyu bölge yeri:", min(xs), max(xs), min(ys), max(ys)); bad += 1
+    if all(0 <= v <= 1 for r in t["mid"] + t["dark"] for p in r["points"] for v in p) is False:
+        print("HATA ton bölgesi aralık dışı"); bad += 1
+    return bad
+
+
 def main() -> int:
     fails = 0
     n_items = 0
@@ -275,6 +298,24 @@ def main() -> int:
     assert [st["text"].split()[0] for st in seq] == ["Göz", "Kaçış", "Kaçış"], seq
     p = build_overlays(make_plan("en", ["contour"], [["obj_1"]]), CAT2, {"obj_1": ring})
     assert add_sequences(p.model_dump(), p, CAT2)["steps"][0]["sequence"][0]["text"].startswith("Trace")
+
+    # Ton adımı: gerçek ton bölgeleri (2026-11-25)
+    TONES = {"mid": [{"points": [[.2, .2], [.8, .2], [.8, .9], [.2, .9]], "holes": [[[.4, .4], [.6, .4], [.6, .6], [.4, .6]]]}],
+             "dark": [{"points": [[.25, .7], [.5, .7], [.5, .88], [.25, .88]], "holes": []},
+                      {"points": [[.0, .0], [.05, .0], [.05, .05]], "holes": []}]}  # kare dışı köşe: hedef bölgesinde değil
+    plan = make_plan("tr", ["value"], [["obj_1"]])
+    p = build_overlays(plan, CAT, None, None, TONES).steps[0]
+    assert kinds(p) == ["light_arrow", "tone_region", "tone_hole", "tone_region"], kinds(p)   # ışık, gölge tonu (+boşluk), en koyu
+    assert {c.text for c in p.chips} >= {"en koyu", "gölge tonu"} and "shade_hatch" not in kinds(p)
+    assert p.items[1].object_id == p.items[2].object_id == "tone_mid_1" and p.items[3].text == "dark"
+    tools = NS(steps=[NS(step_index=1, tones=[NS(tone="light", pencil=None), NS(tone="mid", pencil="2B"), NS(tone="dark", pencil="6B")])])
+    pk = build_overlays(plan, CAT, None, None, TONES)
+    seq = add_sequences(pk.model_dump(), pk, CAT, tools)["steps"][0]["sequence"]
+    assert [st["items"] for st in seq] == [[0], [1, 2], [3], []], seq                  # ışık -> orta -> koyu -> kâğıt
+    assert "2B ile" in seq[1]["text"] and "6B ile" in seq[2]["text"], seq
+    p = build_overlays(plan, CAT, None, None, {"mid": [], "dark": []}).steps[0]
+    assert "shade_hatch" in kinds(p) and "tone_region" not in kinds(p)               # bölge yoksa eski gölge kutuları
+    fails += check_tone_regions()
 
     fails += check_contour_cv()
     print(f"{n_items} rehber ögesi üretildi, hata: {fails}")

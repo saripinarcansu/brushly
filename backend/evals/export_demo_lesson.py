@@ -57,6 +57,7 @@ def main(argv=None) -> int:
     print(f"Ders: {name} · {len(plan.steps)} adım · kontur: {info['contours']} · {w}x{h} · "
           f"odak maskesi: {'var' if info['focus_mask'] else 'yok'} · perspektif: {info['perspective'] or 'yok'}")
     print(f"Kalemler: {info['materials'][0] if info['materials'] else '-'}")
+    print(f"Ton adımı: {info.get('tone_regions', 0)} ton bölgesi")
     print(f"Yazıldı: {out.resolve()}  ({info['size_kb']} KB)")
     ok = info["size_kb"] < 3000 and info["steps_ok"]
     print("TAMAM" if ok else "UYARI: boyut ya da adım sayısı beklenmedik")

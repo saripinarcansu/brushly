@@ -24,6 +24,7 @@ from app.vision.focus import focus_layer
 from app.vision.lineart import line_art
 from app.vision.perspective import vanishing_point
 from app.vision.preprocess import faded_reference, resize_max_side
+from app.vision.tone_regions import tone_regions
 from app.vision.tones import five_tone
 
 MAX_SIDE = 1080  # telefon ekranı için yeterli, dosyalar küçük kalsın
@@ -58,12 +59,14 @@ def assemble_lesson(
     """Dersi `out_dir` klasörüne yazar. Dönen sözlük: {"lesson": lesson.json içeriği, "info": kısa rapor}."""
     contours = trace_objects(rgb, contour_targets(plan, analysis))
     persp = vanishing_point(rgb) if needs_perspective(analysis) else None
-    pack = build_overlays(plan, analysis, contours, persp)
 
     small = resize_max_side(rgb, MAX_SIDE)
     fb = focus_box(analysis)
     mask = subject_mask(small, fb) if fb else None  # çizgi katmanı özneye odaklanır (arka plan gürültüsü soluklaşır)
     tools = pencil_tools(plan, tone_stats(small, mask))  # tonlar öznenin içinden ölçülür (maske varsa)
+    # Ton adımı: gerçek ton bölgeleri (öznenin içinden; yalnız ton adımı varsa hesaplanır)
+    tones = tone_regions(small, mask) if any(s.step_type == "value" for s in plan.steps) else None
+    pack = build_overlays(plan, analysis, contours, persp, tones)
     h, w = small.shape[:2]
 
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -87,7 +90,7 @@ def assemble_lesson(
         "image": {"width": w, "height": h},
         "layers": dict(LAYER_FILES),
         "plan": json.loads(plan.model_dump_json()),
-        "overlay": add_sequences(json.loads(pack.model_dump_json()), pack, analysis),  # + "Nasıl çizilir?" sırası
+        "overlay": add_sequences(json.loads(pack.model_dump_json()), pack, analysis, tools),  # + "Nasıl çizilir?" sırası
         "tools": json.loads(tools.model_dump_json()),
         # "Çizimimi kontrol et" için: referanstaki ana öznenin kutusu + kısa İngilizce özet (analizden)
         "subject": {"box": fb, "summary": str(getattr(analysis, "subject_summary", "") or "")[:200],
@@ -100,6 +103,8 @@ def assemble_lesson(
         "contours": sorted(contours),
         "perspective": persp["vp"] if persp else None,
         "focus_mask": mask is not None,
+        # ton adımında gösterilen gerçek ton bölgeleri (0 = eski yarım-kutu gölgeler)
+        "tone_regions": sum(1 for st in pack.steps for it in st.items if it.kind == "tone_region"),
         "materials": tools.materials,
         "size": [w, h],
         "size_kb": size_kb,

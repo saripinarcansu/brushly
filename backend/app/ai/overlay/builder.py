@@ -50,6 +50,7 @@ TEXT = {
         "detail": "buraya odaklan", "texture": "dokuyu burada çalış", "whole": "bütün kare",
         "parts": "bu parçaların dış hattı", "outline": "dış hattı bu bölgede çiz",
         "vp": "kaçış noktası", "eye": "göz hizası", "obj_axis": "orta eksen",
+        "dark_area": "en koyu", "mid_area": "gölge tonu",
     },
     "en": {
         "focus": "Focal point", "ratio": "proportion", "edge": "edge", "tone": "tone",
@@ -60,6 +61,7 @@ TEXT = {
         "detail": "focus here", "texture": "work the texture here", "whole": "whole frame",
         "parts": "outline these parts", "outline": "draw the outline in this area",
         "vp": "vanishing point", "eye": "eye level", "obj_axis": "center axis",
+        "dark_area": "darkest", "mid_area": "shadow tone",
     },
 }
 
@@ -619,10 +621,18 @@ def _texture(step, analysis, T, lang):
     return _detail(step, analysis, T, lang, key="texture")
 
 
-def _value(step, analysis, T, lang):
+def _poly_center(pts) -> list[float]:
+    return [_c(sum(p[0] for p in pts) / len(pts)), _c(sum(p[1] for p in pts) / len(pts))]
+
+
+def _value(step, analysis, T, lang, tones=None):
     tg = _targets(step, analysis)
     if not tg:
         return [], [], None, True
+    if tones and (tones.get("mid") or tones.get("dark")):
+        out = _value_regions(tg, analysis, T, tones)
+        if out is not None:
+            return out
     items, chips = [], []
     kind, src, shade = _light(analysis)
     ub = _union([t[2] for t in tg])
@@ -650,6 +660,52 @@ def _value(step, analysis, T, lang):
         first = first or hb
     if first:
         chips.append(_chip(T["shade"], [_center(first)[0], first[3]], "below"))
+    return items, chips, None, True
+
+
+def _value_regions(tg, analysis, T, tones):
+    """Gerçek ton bölgeleri (app.vision.tone_regions; 2026-11-25): ışık oku + "gölge tonu" (orta ve koyu her yer,
+    hafif tarama) + "en koyu" (çapraz tarama). Kutuyla tahmin edilen yarım-kutu gölgelerin yerini alır.
+    Hedef bölgesine (biraz genişletilmiş) DOKUNAN bölgeler alınır: adım "göz altları" gibi küçük parçaları anlatsa da
+    o parçaları içine alan bölge gösterilir (2026-11-29: merkez şartı kedide her bölgeyi eliyordu). Hiç kalmazsa None."""
+    ub = _union([t[2] for t in tg])
+    area = _pad(ub, 0.05)
+
+    def touches(r):
+        pts = r.get("points") or []
+        if len(pts) < 3:
+            return False
+        xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+        return min(xs) < area[2] and max(xs) > area[0] and min(ys) < area[3] and max(ys) > area[1]
+    keep = lambda rs: [r for r in rs if touches(r)]  # noqa: E731
+    mids, darks = keep(tones.get("mid") or []), keep(tones.get("dark") or [])
+    if not mids and not darks:
+        return None
+    items, chips = [], []
+    kind, src, _shade = _light(analysis)
+    if kind == "front":
+        chips.append(_chip(T["light_front"], src, "below"))
+    else:
+        cx, cy = _center(ub)
+        tip = [_c(src[0] + (cx - src[0]) * 0.55), _c(src[1] + (cy - src[1]) * 0.55)]
+        items.append(Item(kind="light_arrow", points=[[_c(src[0]), _c(src[1])], tip], emphasis="focus"))
+        chips.append(_chip(T["light"], src, "right" if src[0] < 0.5 else "left"))
+    # Bölgenin iç boşlukları ayrı "tone_hole" ögesi (aynı object_id): uygulama taramayı boşluklarda keser.
+    # (Eski uygulama sürümü tone_hole'u tanımaz, atlar; bölge yine çizilir.)
+    for key, regions, emph in (("mid", mids, "soft"), ("dark", darks, "focus")):
+        for n, r in enumerate(regions):
+            rid = f"tone_{key}_{n + 1}"
+            items.append(Item(kind="tone_region", object_id=rid, text=key, style="dashed", emphasis=emph,
+                              points=[[_c(x), _c(y)] for x, y in r["points"]]))
+            for hole in r.get("holes") or []:
+                items.append(Item(kind="tone_hole", object_id=rid, text=key,
+                                  points=[[_c(x), _c(y)] for x, y in hole]))
+    if darks:
+        top = min(darks[0]["points"], key=lambda q: q[1])
+        chips.append(_chip(T["dark_area"], top, "above"))
+    if mids:
+        bottom = max(mids[0]["points"], key=lambda q: q[1])
+        chips.append(_chip(T["mid_area"], bottom, "below"))
     return items, chips, None, True
 
 
@@ -699,11 +755,13 @@ def contour_targets(plan, analysis) -> dict[str, list[float]]:
 
 
 def build_overlays(plan, analysis, contours: dict[str, list[list[float]]] | None = None,
-                   perspective: dict | None = None) -> OverlayPack:
+                   perspective: dict | None = None, tones: dict | None = None) -> OverlayPack:
     """contours: isteğe bağlı {nesne_id: [[x, y], ...]} (app.vision.contour.trace_objects çıktısı).
     Verilmezse kontur adımı yalnız bölge + başlangıç noktası gösterir.
     perspective: isteğe bağlı {"vp": [x, y], "rays": [[x, y], ...]} (app.vision.perspective.vanishing_point);
-    sahnelerde yapı adımı kaçış noktası + kaçış çizgileri + göz hizası gösterir."""
+    sahnelerde yapı adımı kaçış noktası + kaçış çizgileri + göz hizası gösterir.
+    tones: isteğe bağlı {"mid": [çokgen...], "dark": [çokgen...]} (app.vision.tone_regions.tone_regions);
+    verilirse ton adımı gerçek ton bölgelerini gösterir, verilmezse eski yarım-kutu gölgeleri."""
     lang = plan.language if plan.language in TEXT else "en"
     T = TEXT[lang]
     steps = []
@@ -713,6 +771,8 @@ def build_overlays(plan, analysis, contours: dict[str, list[list[float]]] | None
             items, chips, dim, tone = fn(s, analysis, T, lang, contours)
         elif fn is _structure:
             items, chips, dim, tone = _structure(s, analysis, T, lang, perspective)
+        elif fn is _value:
+            items, chips, dim, tone = _value(s, analysis, T, lang, tones)
         else:
             items, chips, dim, tone = fn(s, analysis, T, lang)
         steps.append(StepOverlay(
