@@ -43,6 +43,7 @@ from sqlalchemy.orm import Session
 
 from app.accounts import bearer, create_guest, user_for_token
 from app.ai.check_service import check_drawing
+from app.ai.help_service import HelpInputError, ask_help
 from app.ai.providers.base import AIError
 from app.ai.schemas.plan import LEVEL_STEPS, TECHNIQUES
 from app.core.config import BACKEND_DIR, load_settings
@@ -60,8 +61,10 @@ def make_providers() -> tuple[Providers | None, str]:
     if os.getenv("BRUSHLY_FAKE_AI") == "1":
         from app.ai.providers.fake import FakeProvider
         from app.ai.providers.fake_check import FakeCheckProvider
+        from app.ai.providers.fake_help import FakeHelpProvider
         from app.ai.providers.fake_plan import FakePlanProvider
-        return Providers(analysis=FakeProvider(), plan=FakePlanProvider(), check=FakeCheckProvider()), "fake"
+        return Providers(analysis=FakeProvider(), plan=FakePlanProvider(), check=FakeCheckProvider(),
+                         help=FakeHelpProvider()), "fake"
     settings = load_settings()
     # AI_MODEL (.env) hangi modeli seçerse: claude-... -> Anthropic, diğerleri -> Gemini (varsayılan Gemini)
     from app.ai.providers.factory import MissingKey, make_provider
@@ -227,6 +230,61 @@ def create_app(data_dir: Path | None = None, providers: Providers | None = None,
         db.commit()
         return {"check_id": check_id, "result": json.loads(result.model_dump_json()),
                 "paper_jpeg": base64.b64encode(paper_jpeg).decode()}  # düzleştirilmiş kâğıt: yalnız bu cevapta, saklanmaz
+
+    @app.post("/help")
+    def ask_teacher(
+        question: str = Form(..., description="Kullanıcının sorusu (en fazla 300 harf)"),
+        lesson_id: str = Form(...),
+        acknowledged: bool = Form(False),
+        step: str = Form("{}", description='Adım: {"index","title","instruction","step_type","tip","common_mistake"}'),
+        title: str = Form(""),
+        level: str = Form("intermediate"),
+        technique: str = Form("pencil"),
+        language: str = Form("tr"),
+        subject: str = Form("{}", description='lesson.json "subject": {"summary": "..."}'),
+        history: str = Form("[]", description='Son sorular: [{"q": "...", "a": "..."}] (en çok 2 kullanılır)'),
+        objects: str = Form("[]", description='lesson.json "objects": [{"id", "label", "role"}] ("buraya bak" için)'),
+        reference: UploadFile | None = File(None, description="Dersin referans görseli (isteğe bağlı)"),
+        user: User = Depends(current_user),
+    ) -> dict:
+        """Phase 9 "Yardım": adımdayken soru sor, öğretmen cevabı al. Soru ve cevap SAKLANMAZ."""
+        if not upload_allowed(TIER, acknowledged):
+            raise HTTPException(403, detail={"code": "ack_required", "notice": upload_notice(TIER, language)})
+        if level not in LEVEL_STEPS or technique not in TECHNIQUES or language not in ("tr", "en") or len(lesson_id) > 32:
+            raise HTTPException(422, detail={"code": "bad_option", "message": "Seviye, teknik ya da dil tanınmadı."})
+        if runner.providers is None:
+            raise HTTPException(503, detail={"code": "no_ai", "message": "AI anahtarı yok (backend\\.env)."})
+        ref = None
+        if reference is not None:
+            try:
+                ref = _read_image(reference)
+            except UploadError as exc:
+                raise HTTPException(400, detail={"code": "bad_image", "message": str(exc)}) from exc
+
+        def _json(text, default):
+            try:
+                v = json.loads(text or "")
+                return v if isinstance(v, type(default)) else default
+            except ValueError:
+                return default
+        st = {k: str(v)[:400] for k, v in _json(step, {}).items()
+              if k in ("index", "title", "instruction", "step_type", "tip", "common_mistake")}
+        hist = [h for h in _json(history, []) if isinstance(h, dict)][-2:]
+        summary = str(_json(subject, {}).get("summary", ""))[:200]
+        objs = [{"id": str(o.get("id", ""))[:12], "label": str(o.get("label", ""))[:40], "role": str(o.get("role", ""))[:12]}
+                for o in _json(objects, []) if isinstance(o, dict) and o.get("id")][:12]
+        p = runner.providers
+        try:
+            result = ask_help(p.help or p.check or p.plan, question=question, reference_rgb=ref, step=st,
+                              subject_summary=summary, title=title or "Çizim", level=level, technique=technique,
+                              language=language, history=hist, objects=objs)
+        except HelpInputError as exc:
+            raise HTTPException(400, detail={"code": "bad_question", "message": str(exc)}) from exc
+        except AIError as exc:
+            raise HTTPException(503, detail={"code": "ai_error", "message": AI_ERROR_TR.get(exc.kind, "AI hatası. Biraz sonra tekrar dene.")}) from exc
+        except RuntimeError as exc:
+            raise HTTPException(502, detail={"code": "bad_answer", "message": str(exc)}) from exc
+        return {"result": json.loads(result.model_dump_json())}
 
     @app.get("/checks")
     def list_checks(lesson_id: str | None = None, user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:

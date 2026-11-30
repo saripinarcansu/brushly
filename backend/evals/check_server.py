@@ -88,9 +88,11 @@ def main() -> int:
         ok(job["status"] == "done", f"iş bitmedi: {job}")
         lid = job.get("lesson_id")
         lesson = c.get(f"/lessons/{lid}").json() if lid else {}
-        for key in ("id", "title", "level", "technique", "language", "image", "layers", "plan", "overlay", "tools", "subject"):
+        for key in ("id", "title", "level", "technique", "language", "image", "layers", "plan", "overlay", "tools", "subject", "objects"):
             ok(key in lesson, f"lesson.json'da '{key}' yok")
         ok(lesson.get("title") == "Test Topu", f"başlık: {lesson.get('title')}")
+        objs = lesson.get("objects") or []
+        ok(objs and all(set(o) >= {"id", "label", "role", "box", "outline"} for o in objs), f"objects: {objs[:1]}")
         ok(len(lesson.get("plan", {}).get("steps", [])) == len(lesson.get("overlay", {}).get("steps", [])) > 0, "plan/rehber adım sayısı")
         ok(lesson.get("tools", {}).get("materials", [""])[0].startswith("Kurşun kalemler"), "kalem önerisi yok")
         ok(all("sequence" in st for st in lesson.get("overlay", {}).get("steps", [])) and

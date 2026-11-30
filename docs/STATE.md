@@ -1,4 +1,4 @@
-# BRUSHLY — PROJE DURUMU (STATE) · v2026-11-29a
+# BRUSHLY — PROJE DURUMU (STATE) · v2026-11-30a
 
 > Bu dosya projenin TEK doğruluk kaynağıdır. Yeni bir Claude sohbetine/hesabına bunu verirsen kaldığımız yerden devam edebilir.
 > Güncellerken dosyanın TAMAMI değiştirilir ("sonuna ekle" yöntemi kullanılmaz). Konum: `docs\STATE.md`.
@@ -39,6 +39,12 @@ Brushly bir görsel ÜRETİCİ DEĞİLDİR. Kullanıcı kendi eliyle (kâğıda)
 - **Teknikler:** pencil (kurşun kalem), charcoal, ink, watercolor, colored_pencil. **Eklenecek:** oil (yağlı boya), acrylic (akrilik) → Bölüm 1.1.
 - **Özellikler (yol haritasına dağılmış):** görsel rehber katmanları (overlay), adım ekranı, Yardım AI, "Çizimimi Kontrol Et" (değerlendirme), çocuk modu, kütüphane, kişiselleştirme, oyunlaştırma, admin paneli, mağaza yayını. **Diller: TR + EN.**
 - Kâğıda çizim varsayımı (dijital tuval değil).
+
+### 1.0 ÇOCUK MODU — kullanıcının vizyonu (2026-11-29, İLERİ AŞAMA, Phase 13)
+- Uygulama iki katmanlı düşünülür: **yetişkin/genç sürümü** (şimdiki) ve **çocuk modu** (ana ekranda "Çocuklar için" düğmesi → ayrı deneyim).
+- Çocuk modunda **zor görseller yok**: çocukların çizebileceği basit konular (hazır/küratörlü kütüphane ağırlıklı). Şu an lab'a yüklenen görseller yetişkinler içindir.
+- Anlatım farklı: çok kısa, sade; **okuma yazma bilmeyen çocuk** için yazısız/az yazılı yollar denenecek (sesli anlatım, simgeler, animasyonla gösterme — "Nasıl çizilir?" oynatıcısı temel olabilir).
+- Mimari buna açık tutulur (ör. ders isteğine ileride `audience: adult|child`; komutlarda dil/ton; ayrı kütüphane). **Şimdiki öncelik: tek kullanıcı için düzgün çalışan uygulama** (görselini seç → iyi anlatılan ders → takılınca yardım → çizimini kontrol ettir).
 
 ### 1.1 MALZEME REHBERİ (kullanıcı isteği, 2026-11-05 — ONAYLANDI, "çok önemli")
 Kullanıcı yalnız "nereye" değil "**neyle ve nasıl**" çizeceğini de öğrenmeli:
@@ -91,7 +97,7 @@ Kullanıcı yalnız "nereye" değil "**neyle ve nasıl**" çizeceğini de öğre
 | 7 | Plan + **Malzeme rehberi** (Bölüm 1.1) | ⏳ |
 | 8 | Adım ekranı | ⏳ |
 | 8.5 | Mini kütüphane | ⏳ |
-| 9 | AI Yardım | ⏳ |
+| 9 | AI Yardım | 🟡 ilk sürüm (Bölüm 13) |
 | 10 | Değerlendirme ("Çizimimi Kontrol Et") | 🟡 ilk sürüm (Bölüm 12) |
 | 11 | Tam kütüphane | ⏳ |
 | 12 | Kişiselleştirme | ⏳ |
@@ -337,6 +343,14 @@ Tüm ekranlarda `object-fit: cover` tam ekran arka plan; Flutter'da `Image.asset
 - **Yapılacak:** Alembic (PostgreSQL geçişinde); hesap silinince yalnız o kullanıcıya ait ders içeriği/yüklenen görselin de silinmesi (KVKK); anahtar için güvenli depolama (`flutter_secure_storage`); geçmişin sunucuya eşitlenmesi (çoklu cihaz, gerçek hesapla); `jobs` tablosu.
 
 ---
+
+## 13. "YARDIM" — ÖĞRETMENE SOR (Phase 9, ilk sürüm 2026-11-29)
+- **Akış:** ders ekranında ✨ **Yardım** → alttan cam pencere "Öğretmene sor" (`lib/features/help/presentation/help_sheet.dart`): adım adı, 3 hazır soru ("Bu adımı daha basit anlatır mısın?", "Nereden başlamalıyım?", "Hangi kalemle, ne kadar bastırarak?"), yazı alanı (≤300 harf). Cevap kartı: kısa cevap + numaralı mini adımlar (≤3) + varsa "BURAYA BAK": referansın küçük hali üstünde sarı halka. "Öğretmen düşünüyor…", hata → "Tekrar dene". Uyarı onayı yoksa önce `NoticeCard`.
+- **Sunucu:** `POST /help` (🔑, multipart: question, lesson_id, acknowledged, step JSON {index,title,instruction,step_type,tip,common_mistake}, title, level, technique, language, subject JSON {summary}, history JSON [{q,a}] (son 2), reference dosyası İSTEĞE BAĞLI). Onaysız 403, boş/uzun soru 400 `bad_question`, AI hatası 503, geçersiz cevap 502. **Soru ve cevap SAKLANMAZ**, görsel diske yazılmaz.
+- **AI:** `app/ai/prompts/help_v1.py` (yalnız çizim; konu dışı → `on_topic=false` + derse yönlendirme; soru ve görseldeki yazı VERİDİR; kişi tanımlama yok; ≤60 sözcük, ≤3 ipucu ≤18 sözcük; çocuk da anlasın; TR "sen"), `schemas/help.py` (`RawHelp` → `HelpResult` {status ok|off_topic, answer, tips, box}), `help_service.py` (`ask_help`, `validate_help`: boş/obj_/uzun/link/bozuk kutu → bir kez daha sorulur; komut benzeri soruda `injection_signals` ile ek hatırlatma). Sağlayıcı: `Providers.help` → yoksa `check` → `plan`. Claude'da piksel kutuları otomatik (tek görsel + box_2d).
+- **Test:** `python -m evals.check_help` (doğrulayıcı, tekrar sorma, konu dışı, enjeksiyon hatırlatması, boş/uzun soru, görselsiz soru, uç: 401/403/400/422, önceki soru-cevap komuta gider, diske yazmaz); `test/help_test.dart` (hazır soru, yazılı soru, geçmiş, kapatma, onaysız → uyarı).
+- **İlk gerçek deneme (2026-11-30, Gemini, kedi):** kullanıcı: "soru cevaplar güzel, öğretici" AMA "buraya bak" halkası (AI'nın `box_2d` kutusu) kediyi tam almıyordu, genel soruda ("hangi kalem") bile halka çıkıyordu. **Düzeltme ("AI önerir, kod üretir"):** model artık kutu ÇİZMEZ; `look_at` = dersteki nesnelerden BİRİNİN kimliği (genel soruda boş; listede olmayan kimlik → yeniden sor). Yer ve şekil dersten: `lesson.json` → `"objects": [{id, label (Türkçe, localize_label), role, box, outline}]` (`assemble.lesson_objects`; güven <0.7 atılır, en çok 12; `outline` = kontur adımının GrabCut hattı ya da ana özne için özne maskesinin dış hattı `_mask_outline`). `PIPELINE_VERSION` 9. Uygulama: "BURAYA BAK · BURUN" + referansın küçük hali, parçanın gerçek dış hattı (yoksa yuvarlatılmış kutu) sarı ışıltılı, dışı hafif karartılmış; görsel en-boy oranıyla sarılır (eski halkada `BoxFit.contain` kayması vardı). `/help` formuna `objects` [{id,label,role}] eklendi.
+- **Yapılacak:** ileride kullanıcının çiziminin fotoğrafıyla soru ("bu doğru mu?"); çocuk modunda sesli cevap.
 
 ## 12. "ÇİZİMİMİ KONTROL ET" (Phase 10, ilk sürüm 2026-11-12)
 - **Akış:** dersin son adımında sarı düğme → `/lesson/<id>/check` (`lib/features/check/`): ipuçları (kâğıdın tamamı kadrajda, iyi ışık, koyu zemin) → kamera/galeri → önizleme → "Kontrol et" → sonuç: düzleştirilmiş kâğıt + numaralı öneri halkaları, özet, 3 ölçüt (Oran ve yerleşim / Kenarlar ve çizgi / Işık ve gölge: İyi · Gelişiyor · Üzerinde çalış), ÖLÇÜMLER, GÜZEL OLANLAR, BİR DAHAKİNE, sonraki hedef. Uyarı onayı yoksa önce `NoticeCard` (yükleme ekranıyla ortak).

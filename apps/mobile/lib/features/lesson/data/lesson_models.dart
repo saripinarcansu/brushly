@@ -21,7 +21,18 @@ class Lesson {
     this.tools = const [],
     this.subjectBox,
     this.subjectSummary = '',
+    this.objects = const [],
   });
+
+  /// "Yardım" için görseldeki nesneler (Türkçe ad + kutu + varsa gerçek dış hat); eski derslerde boş.
+  final List<LessonObject> objects;
+
+  LessonObject? objectById(String? id) {
+    for (final o in objects) {
+      if (o.id == id) return o;
+    }
+    return null;
+  }
 
   /// "Çizimimi kontrol et" için: referanstaki ana öznenin kutusu [x0,y0,x1,y1] (0..1) ve kısa özet (İngilizce).
   final List<double>? subjectBox;
@@ -68,8 +79,28 @@ class Lesson {
       tools: ((tools?['steps'] as List?) ?? const []).map((e) => StepTool.fromJson(e as Map<String, dynamic>)).toList(),
       subjectBox: box != null && box.length == 4 ? [for (final v in box) (v as num).toDouble()] : null,
       subjectSummary: subject?['summary'] as String? ?? '',
+      objects: ((j['objects'] as List?) ?? const []).map((e) => LessonObject.fromJson(e as Map<String, dynamic>)).toList(),
     );
   }
+}
+
+/// Görseldeki bir nesne (backend assemble.lesson_objects): yeri KOD/CV'den gelir, AI yalnız "hangisi" der.
+class LessonObject {
+  const LessonObject({required this.id, required this.label, required this.role, required this.box, this.outline});
+
+  final String id, label, role;
+  final List<double> box; // [x0,y0,x1,y1] 0..1
+  final List<List<double>>? outline; // gerçek dış hat (0..1), yoksa null
+
+  factory LessonObject.fromJson(Map<String, dynamic> j) => LessonObject(
+        id: j['id'] as String,
+        label: j['label'] as String? ?? '',
+        role: j['role'] as String? ?? '',
+        box: [for (final v in (j['box'] as List? ?? const [0, 0, 1, 1])) (v as num).toDouble()],
+        outline: (j['outline'] as List?)
+            ?.map((p) => [for (final v in p as List) (v as num).toDouble()])
+            .toList(),
+      );
 }
 
 class PlanStep {

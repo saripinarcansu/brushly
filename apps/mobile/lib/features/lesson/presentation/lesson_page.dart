@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/glass.dart';
 import '../../../core/widgets/paint_background.dart';
+import '../../help/presentation/help_sheet.dart';
 import '../../history/data/history.dart';
 import '../data/lesson_models.dart';
 import '../data/lesson_repository.dart';
@@ -104,10 +105,6 @@ class _LessonViewState extends State<_LessonView> {
     widget.onStep(_index);
   }
 
-  void _soon(String what) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text('$what yakında geliyor.'), behavior: SnackBarBehavior.floating));
-
   @override
   Widget build(BuildContext context) {
     final step = l.steps[_index];
@@ -156,7 +153,7 @@ class _LessonViewState extends State<_LessonView> {
           _BottomBar(
             canBack: _index > 0,
             last: last,
-            onHelp: () => _soon('Yardım AI'),
+            onHelp: () => showHelpSheet(context, lesson: l, stepIndex: _index, assetDir: widget.assetDir),
             onBack: () => _go(_index - 1),
             onNext: last ? () => context.push('/lesson/${l.id}/check') : () => _go(_index + 1),
           ),
