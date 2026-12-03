@@ -55,7 +55,7 @@ flutter pub get
 flutter run -d chrome
 ```
 
-© 2026 Cansu — Tüm hakları saklıdır. Kod incelenebilir; izin alınmadan kopyalanamaz ve kullanılamaz.
+© 2026 Cansu Sarıpınar — Tüm hakları saklıdır. Kod incelenebilir; izin alınmadan kopyalanamaz ve kullanılamaz.
 
 ---
 
